@@ -1,4 +1,3 @@
-// src/App.js
 import React, { useState, useEffect } from 'react';
 import GestionEvenementsService from './services/GestionEvenementsService';
 import ListeEvenements from './components/ListeEvenements';
@@ -9,10 +8,8 @@ function App() {
   const [evenements, setEvenements] = useState([]);
   const [recherche, setRecherche] = useState('');
 
-  // Charger les événements au démarrage
   useEffect(() => {
     chargerEvenements();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chargerEvenements = () => {
@@ -37,7 +34,7 @@ function App() {
 
   return (
     <div className="app">
-      {/* Barre de navigation */}
+      {}
       <nav className="navbar">
         <div className="navbar-inner">
           <span className="navbar-logo">Event Manager</span>
@@ -50,7 +47,7 @@ function App() {
         </div>
       </nav>
 
-      {/* Hero */}
+      {}
       <header className="hero">
         <h1>Vos événements, simplement.</h1>
         <p>Salles, prestataires, invités et budget. Tout au même endroit.</p>
@@ -59,7 +56,7 @@ function App() {
         </a>
       </header>
 
-      {/* Contenu */}
+      {}
       <main id="evenements" className="app-container">
         <input
           type="text"
@@ -77,7 +74,7 @@ function App() {
         />
       </main>
 
-      {/* Footer */}
+      {}
       <footer className="footer">
         <p>Event Manager · Projet de gestion d'événements</p>
       </footer>

@@ -1,4 +1,3 @@
-// src/services/GestionEvenementsService.js
 import Evenement from '../models/Evenement';
 import Salle from '../models/Salle';
 
@@ -22,7 +21,6 @@ class GestionEvenementsService {
     this.ajouterEvenement({ titre: 'Anniversaire Yassine', type: 'Anniversaire', date: '2027-01-10', nbInvites: 50, budgetPrevu: 8000, budgetDepense: 0, salleId: 2 });
   }
 
-  // CREATE
   ajouterEvenement(d) {
     const nouveau = new Evenement(
       this.nextId++,
@@ -39,13 +37,11 @@ class GestionEvenementsService {
     return nouveau;
   }
 
-  // READ
   getTousEvenements() { return [...this.evenements]; }
   getEvenementParId(id) { return this.evenements.find(e => e.id === id); }
   getSalles() { return [...this.salles]; }
   getSalleParId(id) { return this.salles.find(s => s.id === id); }
 
-  // UPDATE
   modifierEvenement(id, donnees) {
     const i = this.evenements.findIndex(e => e.id === id);
     if (i === -1) return null;
@@ -60,13 +56,11 @@ class GestionEvenementsService {
     return e;
   }
 
-  // DELETE
   supprimerEvenement(id) {
     const i = this.evenements.findIndex(e => e.id === id);
     return i !== -1 ? this.evenements.splice(i, 1)[0] : null;
   }
 
-  // Recherche
   rechercherEvenements(terme) {
     const t = terme.toLowerCase();
     return this.evenements.filter(e =>
