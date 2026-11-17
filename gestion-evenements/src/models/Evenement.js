@@ -1,15 +1,15 @@
-// src/models/Evenement.js
 class Evenement {
-  constructor(id, titre, type, date, nbInvites, budgetPrevu, salleId, statut = 'Planifié', budgetDepense = 0) {
+  constructor(id, titre, type, date, nbInvites, budgetPrevu, salleId, statut = 'Planifié', budgetDepense = 0, prestataireIds = []) {
     this.id = id;
     this.titre = titre;
-    this.type = type;       
-    this.date = date;     
+    this.type = type;  
+    this.date = date; 
     this.nbInvites = nbInvites;
     this.budgetPrevu = budgetPrevu;
-    this.budgetDepense = budgetDepense;
+    this.budgetDepense = budgetDepense; 
     this.salleId = salleId; 
-    this.statut = statut;  
+    this.prestataireIds = prestataireIds; 
+    this.statut = statut;               
   }
 
   joursRestants() {
