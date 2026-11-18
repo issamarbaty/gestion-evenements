@@ -1,7 +1,7 @@
 import React from 'react';
 import CarteEvenement from './CarteEvenement';
 
-const ListeEvenements = ({ evenements, gestion, onSupprimer, onChangerStatut }) => {
+const ListeEvenements = ({ evenements, gestion, onSupprimer, onChangerStatut, onModifier }) => {
   if (evenements.length === 0) {
     return (
       <div className="aucun-evenement">
@@ -11,19 +11,19 @@ const ListeEvenements = ({ evenements, gestion, onSupprimer, onChangerStatut }) 
   }
 
   return (
-    <div className="liste-evenements">
-      <h2>Mes événements ({evenements.length})</h2>
-      <div className="grille-evenements">
-        {evenements.map(ev => (
-          <CarteEvenement
-            key={ev.id}
-            evenement={ev}
-            salle={gestion.getSalleParId(ev.salleId)}
-            onSupprimer={onSupprimer}
-            onChangerStatut={onChangerStatut}
-          />
-        ))}
-      </div>
+    <div className="liste-lignes">
+      {evenements.map(ev => (
+        <CarteEvenement
+          key={ev.id}
+          evenement={ev}
+          salle={gestion.getSalleParId(ev.salleId)}
+          prestataires={(ev.prestataireIds || []).map(id => gestion.getPrestataireParId(id)).filter(Boolean)}
+          invites={gestion.getInvitesParEvenement(ev.id)}
+          onSupprimer={onSupprimer}
+          onChangerStatut={onChangerStatut}
+          onModifier={onModifier}
+        />
+      ))}
     </div>
   );
 };
