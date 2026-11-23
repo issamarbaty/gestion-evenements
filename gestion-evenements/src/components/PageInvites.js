@@ -5,15 +5,17 @@ const CLASSES_RSVP = {
   'Présent': 'statut-encours',
   'Absent': 'statut-annule',
   'En attente': 'statut-planifie',
+  'Non envoyée': 'statut-termine',
 };
 
 const PageInvites = ({ gestion, onChange }) => {
   const evenements = [...gestion.getTousEvenements()].sort((a, b) => a.date.localeCompare(b.date));
-  const [evenementId, setEvenementId] = useState(evenements.length > 0 ? evenements[0].id : null);
+  const [evenementId, setEvenementId] = useState(null);
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [erreur, setErreur] = useState('');
 
+  // si rien (ou un événement supprimé) est sélectionné -> premier événement
   const evenement = evenements.find(e => e.id === evenementId) || evenements[0];
 
   if (!evenement) {
@@ -30,14 +32,13 @@ const PageInvites = ({ gestion, onChange }) => {
   const invites = gestion.getInvitesParEvenement(evenement.id);
   const presents = invites.filter(i => i.statutRSVP === 'Présent').length;
   const absents = invites.filter(i => i.statutRSVP === 'Absent').length;
-  const enAttente = invites.length - presents - absents;
-  const nonEnvoyees = invites.filter(i => !i.invitationEnvoyee).length;
+  const enAttente = invites.filter(i => i.statutRSVP === 'En attente').length;
+  const nonEnvoyees = invites.filter(i => !i.estEnvoyee()).length;
 
   const ajouter = (e) => {
     e.preventDefault();
-    if (!nom.trim()) { setErreur('Le nom est obligatoire'); return; }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErreur('Email invalide'); return; }
-    gestion.ajouterInvite(evenement.id, nom, email);
+    const res = gestion.ajouterInvite(evenement.id, nom, email);
+    if (!res.ok) { setErreur(res.raison); return; }
     setNom('');
     setEmail('');
     setErreur('');
@@ -55,7 +56,7 @@ const PageInvites = ({ gestion, onChange }) => {
 
       <div className="champ champ-evenement">
         <label htmlFor="choix-evenement">Événement</label>
-        <select id="choix-evenement" value={evenement.id} onChange={(e) => setEvenementId(Number(e.target.value))}>
+        <select id="choix-evenement" value={evenement.id} onChange={(e) => { setEvenementId(Number(e.target.value)); setErreur(''); }}>
           {evenements.map(ev => (
             <option key={ev.id} value={ev.id}>{ev.titre} · {formaterDate(ev.date)}</option>
           ))}
@@ -63,7 +64,11 @@ const PageInvites = ({ gestion, onChange }) => {
       </div>
 
       <section className="stats-grille">
-        <div className="stat-tuile"><span className="stat-label">Invités</span><span className="stat-valeur">{invites.length}</span><span className="stat-sous">{evenement.nbInvites} prévus</span></div>
+        <div className="stat-tuile">
+          <span className="stat-label">Invités</span>
+          <span className="stat-valeur">{invites.length}</span>
+          <span className="stat-sous">{evenement.nbInvites} prévus</span>
+        </div>
         <div className="stat-tuile"><span className="stat-label">Présents</span><span className="stat-valeur">{presents}</span></div>
         <div className="stat-tuile"><span className="stat-label">Absents</span><span className="stat-valeur">{absents}</span></div>
         <div className="stat-tuile"><span className="stat-label">En attente</span><span className="stat-valeur">{enAttente}</span></div>
@@ -91,33 +96,31 @@ const PageInvites = ({ gestion, onChange }) => {
         <div className="tableau-conteneur">
           <table className="tableau">
             <thead>
-              <tr>
-                <th>Nom</th>
-                <th>Email</th>
-                <th>Invitation</th>
-                <th>Réponse</th>
-                <th></th>
-              </tr>
+              <tr><th>Nom</th><th>Email</th><th>Invitation</th><th>Réponse</th><th></th></tr>
             </thead>
             <tbody>
               {invites.map(i => (
                 <tr key={i.id}>
                   <td className="cellule-nom">{i.nom}</td>
                   <td>{i.email}</td>
-                  <td>{i.invitationEnvoyee ? 'Envoyée' : 'Non envoyée'}</td>
-                  <td><span className={`badge-statut ${CLASSES_RSVP[i.statutRSVP]}`}>{i.statutRSVP}</span></td>
+                  <td>{i.estEnvoyee() ? 'Envoyée' : 'Non envoyée'}</td>
+                  <td>
+                    {i.estEnvoyee()
+                      ? <span className={`badge-statut ${CLASSES_RSVP[i.statutRSVP]}`}>{i.statutRSVP}</span>
+                      : '—'}
+                  </td>
                   <td>
                     <div className="cellule-actions">
-                    {!i.invitationEnvoyee && (
-                      <button className="btn btn-primary" onClick={() => action(() => gestion.envoyerInvitation(i.id))}>Envoyer</button>
-                    )}
-                    {i.invitationEnvoyee && i.statutRSVP !== 'Présent' && (
-                      <button className="btn btn-success" onClick={() => action(() => gestion.enregistrerReponse(i.id, 'Présent'))}>Présent</button>
-                    )}
-                    {i.invitationEnvoyee && i.statutRSVP !== 'Absent' && (
-                      <button className="btn btn-warning" onClick={() => action(() => gestion.enregistrerReponse(i.id, 'Absent'))}>Absent</button>
-                    )}
-                    <button className="btn btn-danger btn-texte" onClick={() => action(() => gestion.supprimerInvite(i.id))}>Supprimer</button>
+                      {!i.estEnvoyee() && (
+                        <button className="btn btn-primary" onClick={() => action(() => gestion.envoyerInvitation(i.id))}>Envoyer</button>
+                      )}
+                      {i.estEnvoyee() && i.statutRSVP !== 'Présent' && (
+                        <button className="btn btn-success" onClick={() => action(() => gestion.enregistrerReponse(i.id, 'Présent'))}>Présent</button>
+                      )}
+                      {i.estEnvoyee() && i.statutRSVP !== 'Absent' && (
+                        <button className="btn btn-warning" onClick={() => action(() => gestion.enregistrerReponse(i.id, 'Absent'))}>Absent</button>
+                      )}
+                      <button className="btn btn-danger btn-texte" onClick={() => action(() => gestion.supprimerInvite(i.id))}>Supprimer</button>
                     </div>
                   </td>
                 </tr>

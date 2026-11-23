@@ -7,11 +7,11 @@ import { formaterDH } from '../utils/format';
 const CHAMPS = [
   { name: 'nom', label: 'Nom', required: true, placeholder: 'Ex : Traiteur Al Baraka' },
   { name: 'service', label: 'Service', options: SERVICES },
-  { name: 'telephone', label: 'Téléphone', required: true },
+  { name: 'telephone', label: 'Téléphone', required: true, motif: /^0\d{9}$/, messageMotif: 'Format : 0612345678' },
   { name: 'tarif', label: 'Tarif (DH)', type: 'number', required: true },
 ];
 
-const PagePrestataires = ({ gestion, onChange }) => {
+const PagePrestataires = ({ gestion, onChange, lectureSeule = false }) => {
   const [modal, setModal] = useState(null); // null | { prestataire }
 
   const enregistrer = (d) => {
@@ -39,13 +39,16 @@ const PagePrestataires = ({ gestion, onChange }) => {
       <header className="page-header">
         <h1>Prestataires</h1>
         <p>Traiteurs, DJ, décorateurs : toutes vos équipes au même endroit.</p>
+        {lectureSeule && <p className="note-lecture">Consultation uniquement : la gestion est réservée à l'administration.</p>}
       </header>
 
       <div className="section-header">
         <h2>Tous les prestataires ({prestataires.length})</h2>
-        <button className="btn btn-primary btn-lg" onClick={() => setModal({ prestataire: null })}>
-          Ajouter un prestataire
-        </button>
+        {!lectureSeule && (
+          <button className="btn btn-primary btn-lg" onClick={() => setModal({ prestataire: null })}>
+            Ajouter un prestataire
+          </button>
+        )}
       </div>
 
       <div className="grille-evenements">
@@ -67,15 +70,17 @@ const PagePrestataires = ({ gestion, onChange }) => {
                     <span className="aide">Aucun événement</span>
                   ) : (
                     <ul className="liste-simple">
-                      {evenements.map(e => <li key={e.id}>{e.titre}</li>)}
+                      {evenements.map(e => <li key={e.id}>{e.titre} · {p.estConfirme(e) ? 'confirmé' : 'en attente'}</li>)}
                     </ul>
                   )}
                 </div>
               </div>
-              <div className="carte-actions">
-                <button className="btn btn-warning" onClick={() => setModal({ prestataire: p })}>Modifier</button>
-                <button className="btn btn-danger" onClick={() => supprimer(p)}>Supprimer</button>
-              </div>
+              {!lectureSeule && (
+                <div className="carte-actions">
+                  <button className="btn btn-warning" onClick={() => setModal({ prestataire: p })}>Modifier</button>
+                  <button className="btn btn-danger" onClick={() => supprimer(p)}>Supprimer</button>
+                </div>
+              )}
             </div>
           );
         })}

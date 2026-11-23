@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-const Modal = ({ titre, onClose, children }) => {
+const Modal = ({ titre, onClose, large, children }) => {
   useEffect(() => {
     const surTouche = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', surTouche);
@@ -9,7 +9,7 @@ const Modal = ({ titre, onClose, children }) => {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div className={`modal ${large ? 'modal-large' : ''}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{titre}</h2>
           <button className="modal-close" onClick={onClose} aria-label="Fermer">×</button>

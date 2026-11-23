@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import GestionEvenementsService, { STATUTS } from './services/GestionEvenementsService';
 import Sidebar from './components/Sidebar';
-import Icone from './components/Icones';
+import Topbar from './components/Topbar';
 import Statistiques from './components/Statistiques';
+import EvenementsAVenir from './components/EvenementsAVenir';
 import ListeEvenements from './components/ListeEvenements';
 import WidgetsLateraux from './components/WidgetsLateraux';
 import FormulaireEvenement from './components/FormulaireEvenement';
@@ -10,164 +11,136 @@ import Modal from './components/Modal';
 import PageSalles from './components/PageSalles';
 import PagePrestataires from './components/PagePrestataires';
 import PageInvites from './components/PageInvites';
-import './App.css';
+import PagePrestations from './components/PagePrestations';
 
-const FILTRES = ['Tous', ...STATUTS];
+const PAGE_PAR_DEFAUT = { administrateur: 'salles', organisateur: 'evenements', prestataire: 'prestations' };
 
-const TRIS = {
-  date: (a, b) => a.date.localeCompare(b.date),
-  budget: (a, b) => b.budgetPrevu - a.budgetPrevu,
-  titre: (a, b) => a.titre.localeCompare(b.titre),
-};
-
-function App() {
+const App = () => {
   const [gestion] = useState(() => new GestionEvenementsService());
-  const [, setVersion] = useState(0);
+  // le service remplace ses listes à chaque changement : getEtat() renvoie
+  // de nouvelles références, donc setEtat déclenche bien le re-rendu
+  const [, setEtat] = useState(() => gestion.getEtat());
+  const [role, setRole] = useState('organisateur');
   const [page, setPage] = useState('evenements');
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState('Tous');
-  const [tri, setTri] = useState('date');
-  const [formulaire, setFormulaire] = useState(null); // null | { evenement }
+  const [modal, setModal] = useState(null); // null | { evenement }
 
-  const rafraichir = () => setVersion(v => v + 1);
+  const rafraichir = () => setEtat(gestion.getEtat());
+  const admin = role === 'administrateur';
 
-  const naviguer = (nouvellePage) => {
-    setPage(nouvellePage);
-    window.scrollTo(0, 0);
+  const changerRole = (r) => {
+    setRole(r);
+    setPage(PAGE_PAR_DEFAUT[r]);
+    setModal(null);
   };
 
-  const supprimerEvenement = (id) => {
-    if (window.confirm('Supprimer cet événement et ses invités ?')) {
+  const enregistrerEvenement = (donnees) => {
+    if (modal.evenement) gestion.modifierEvenement(modal.evenement.id, donnees);
+    else gestion.ajouterEvenement(donnees);
+    setModal(null);
+    rafraichir();
+  };
+
+  const supprimer = (id) => {
+    if (window.confirm('Supprimer cet événement et tous ses invités ?')) {
       gestion.supprimerEvenement(id);
       rafraichir();
     }
   };
 
   const changerStatut = (id, statut) => {
+    if (statut === 'Annulé' && !window.confirm('Annuler cet événement ? La salle sera libérée.')) return;
     gestion.changerStatut(id, statut);
     rafraichir();
   };
 
-  const enregistrerEvenement = (donnees) => {
-    if (formulaire.evenement) gestion.modifierEvenement(formulaire.evenement.id, donnees);
-    else gestion.ajouterEvenement(donnees);
-    setFormulaire(null);
-    rafraichir();
-  };
-
   const reinitialiser = () => {
-    if (window.confirm('Réinitialiser toutes les données (retour aux exemples) ?')) {
+    if (window.confirm("Revenir aux données d'exemple ? Vos données seront perdues.")) {
       gestion.reinitialiser();
       rafraichir();
     }
   };
 
-  let evenements = recherche ? gestion.rechercherEvenements(recherche) : gestion.getTousEvenements();
-  if (filtre !== 'Tous') evenements = evenements.filter(e => e.statut === filtre);
-  evenements = [...evenements].sort(TRIS[tri]);
+  const evenements = gestion.rechercherEvenements(recherche)
+    .filter(e => filtre === 'Tous' || e.statut === filtre)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const surEvenements = role === 'organisateur' && page === 'evenements';
 
   return (
-    <div className="fond">
-      <div className="panneau">
-        <Sidebar page={page} onNavigate={naviguer} onReset={reinitialiser} />
+    <div className="app-fond">
+      <div className="layout">
+        <Sidebar page={page} role={role} onNavigate={setPage} onReset={reinitialiser} />
 
-        <div className="contenu">
-          {page === 'evenements' && (
-            <main id="evenements">
-              <header className="entete">
-                <p className="entete-sur">Tableau de bord</p>
-                <h1>
-                  Organisez vos événements avec une plateforme{' '}
-                  <span className="gris">plus intelligente</span>
-                </h1>
-                <p className="entete-texte">
-                  Salles, prestataires, invités et budget : gardez le contrôle sur chaque détail, en temps réel.
-                </p>
-                <button className="btn btn-primary btn-hero" onClick={() => setFormulaire({ evenement: null })}>
-                  Nouvel événement
-                </button>
-              </header>
+        <div className="zone">
+          <Topbar
+            role={role}
+            onChangerRole={changerRole}
+            recherche={recherche}
+            onRecherche={surEvenements ? setRecherche : null}
+            onNouveau={surEvenements ? () => setModal({ evenement: null }) : null}
+          />
 
-              <Statistiques stats={gestion.getStatistiques()} />
+          <main className="contenu">
+            {surEvenements && (
+              <div className="page">
+                <header className="page-header">
+                  <h1>Événements</h1>
+                  <p>Créez vos événements, choisissez une salle et des prestataires.</p>
+                </header>
 
-              <div className="filtres">
-                <div className="recherche">
-                  <Icone nom="recherche" />
-                  <input
-                    type="text"
-                    className="recherche-input"
-                    placeholder="Rechercher un événement (titre, type)..."
-                    value={recherche}
-                    onChange={(e) => setRecherche(e.target.value)}
-                  />
-                </div>
-                <label className="tri">
-                  <span>Trier par</span>
-                  <select value={tri} onChange={(e) => setTri(e.target.value)}>
-                    <option value="date">Date</option>
-                    <option value="budget">Budget</option>
-                    <option value="titre">Titre</option>
-                  </select>
-                </label>
-              </div>
+                <Statistiques stats={gestion.getStatistiques()} />
+                <EvenementsAVenir gestion={gestion} />
 
-              <div className="chips chips-filtres">
-                {FILTRES.map(f => (
-                  <button
-                    key={f}
-                    className={`chip ${filtre === f ? 'chip-actif' : ''}`}
-                    onClick={() => setFiltre(f)}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
+                <div className="dashboard">
+                  <div className="colonne-principale">
+                    <div className="section-header">
+                      <h2>Tous les événements ({evenements.length})</h2>
+                      <div className="filtres" role="group" aria-label="Filtrer par statut">
+                        {['Tous', ...STATUTS].map(s => (
+                          <button key={s} className={`puce ${filtre === s ? 'puce-active' : ''}`} onClick={() => setFiltre(s)}>{s}</button>
+                        ))}
+                      </div>
+                    </div>
 
-              <div className="colonnes">
-                <section className="colonne-principale">
-                  <div className="section-header">
-                    <h2>Mes événements ({evenements.length})</h2>
-                    <button className="btn btn-primary btn-lg" onClick={() => setFormulaire({ evenement: null })}>
-                      Nouvel événement
-                    </button>
+                    <ListeEvenements
+                      evenements={evenements}
+                      gestion={gestion}
+                      onSupprimer={supprimer}
+                      onChangerStatut={changerStatut}
+                      onModifier={(evenement) => setModal({ evenement })}
+                    />
                   </div>
-                  <ListeEvenements
-                    evenements={evenements}
-                    gestion={gestion}
-                    onSupprimer={supprimerEvenement}
-                    onChangerStatut={changerStatut}
-                    onModifier={(ev) => setFormulaire({ evenement: ev })}
-                  />
-                </section>
 
-                <aside className="colonne-laterale">
-                  <WidgetsLateraux gestion={gestion} />
-                </aside>
+                  <aside className="colonne-laterale">
+                    <WidgetsLateraux gestion={gestion} />
+                  </aside>
+                </div>
               </div>
-            </main>
-          )}
+            )}
 
-          {page === 'salles' && <PageSalles gestion={gestion} onChange={rafraichir} />}
-          {page === 'prestataires' && <PagePrestataires gestion={gestion} onChange={rafraichir} />}
-          {page === 'invites' && <PageInvites gestion={gestion} onChange={rafraichir} />}
+            {/* Salles et prestataires : l'administration gère, l'organisateur consulte */}
+            {page === 'salles' && <PageSalles gestion={gestion} onChange={rafraichir} lectureSeule={!admin} />}
+            {page === 'prestataires' && <PagePrestataires gestion={gestion} onChange={rafraichir} lectureSeule={!admin} />}
+            {page === 'invites' && <PageInvites gestion={gestion} onChange={rafraichir} />}
+            {page === 'prestations' && <PagePrestations gestion={gestion} onChange={rafraichir} />}
+          </main>
         </div>
       </div>
 
-      {formulaire && (
-        <Modal
-          titre={formulaire.evenement ? "Modifier l'événement" : 'Nouvel événement'}
-          onClose={() => setFormulaire(null)}
-        >
+      {modal && (
+        <Modal large titre={modal.evenement ? "Modifier l'événement" : 'Nouvel événement'} onClose={() => setModal(null)}>
           <FormulaireEvenement
             gestion={gestion}
-            evenement={formulaire.evenement}
+            evenement={modal.evenement}
             onSave={enregistrerEvenement}
-            onClose={() => setFormulaire(null)}
+            onClose={() => setModal(null)}
           />
         </Modal>
       )}
     </div>
   );
-}
+};
 
 export default App;

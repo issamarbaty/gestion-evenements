@@ -1,15 +1,26 @@
+// statutRSVP : 'Non envoyée' -> 'En attente' -> 'Présent' | 'Absent'
 class Invite {
-  constructor(id, evenementId, nom, email, statutRSVP = 'En attente', invitationEnvoyee = false) {
+  constructor({ id, evenementId, nom, email, statutRSVP = 'Non envoyée' }) {
     this.id = id;
-    this.evenementId = evenementId; 
+    this.evenementId = evenementId; // Evenement 1 ◆--- * Invite
     this.nom = nom;
     this.email = email;
-    this.statutRSVP = statutRSVP;  
-    this.invitationEnvoyee = invitationEnvoyee;
+    this.statutRSVP = statutRSVP;
   }
 
-  envoyerInvitation() { this.invitationEnvoyee = true; }
-  enregistrerReponse(reponse) { this.statutRSVP = reponse; }
+  avec(changements) { return new Invite({ ...this, ...changements }); }
+
+  estEnvoyee() { return this.statutRSVP !== 'Non envoyée'; }
+
+  // + envoyerInvitation()
+  envoyerInvitation() {
+    return this.estEnvoyee() ? this : this.avec({ statutRSVP: 'En attente' });
+  }
+
+  // + enregistrerReponse()
+  enregistrerReponse(reponse) {
+    return this.estEnvoyee() ? this.avec({ statutRSVP: reponse }) : this;
+  }
 }
 
 export default Invite;

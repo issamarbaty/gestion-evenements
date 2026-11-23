@@ -4,7 +4,11 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
   const [valeurs, setValeurs] = useState(valeursInitiales);
   const [erreurs, setErreurs] = useState({});
 
-  const changer = (nom, valeur) => setValeurs(prev => ({ ...prev, [nom]: valeur }));
+  const changer = (nom, valeur) => {
+    setValeurs(prev => ({ ...prev, [nom]: valeur }));
+    setErreurs(prev => ({ ...prev, [nom]: undefined }));
+  };
+  const minimum = (c) => (c.min !== undefined ? c.min : 0);
 
   const soumettre = (e) => {
     e.preventDefault();
@@ -13,10 +17,11 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
       const v = valeurs[c.name];
       const vide = v === undefined || v === null || String(v).trim() === '';
       if (c.required && vide) err[c.name] = 'Champ obligatoire';
-      else if (c.type === 'number' && (isNaN(Number(v)) || Number(v) < 0)) err[c.name] = 'Valeur invalide';
+      else if (c.type === 'number' && (isNaN(Number(v)) || Number(v) < minimum(c))) err[c.name] = 'Valeur invalide';
+      else if (c.motif && !c.motif.test(String(v).trim())) err[c.name] = c.messageMotif || 'Format invalide';
     });
     setErreurs(err);
-    if (Object.keys(err).length === 0) {
+    if (Object.keys(err).filter(k => err[k]).length === 0) {
       const resultat = {};
       champs.forEach(c => {
         resultat[c.name] = c.type === 'number' ? Number(valeurs[c.name]) : String(valeurs[c.name]).trim();
@@ -38,7 +43,7 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
             <input
               id={`f-${c.name}`}
               type={c.type || 'text'}
-              min={c.type === 'number' ? '0' : undefined}
+              min={c.type === 'number' ? minimum(c) : undefined}
               value={valeurs[c.name]}
               placeholder={c.placeholder || ''}
               onChange={(e) => changer(c.name, e.target.value)}

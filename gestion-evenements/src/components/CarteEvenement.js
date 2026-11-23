@@ -1,8 +1,6 @@
-// src/components/CarteEvenement.js
-// Une ligne d'événement (style tableau de bord)
 import React from 'react';
 import Icone from './Icones';
-import { formaterDH, formaterDate, joursRestants } from '../utils/format';
+import { formaterDH, formaterDate } from '../utils/format';
 
 const CLASSES_STATUT = {
   'Planifié': 'statut-planifie',
@@ -12,12 +10,11 @@ const CLASSES_STATUT = {
 };
 
 const CarteEvenement = ({ evenement, salle, prestataires, invites, onSupprimer, onChangerStatut, onModifier }) => {
-  const jours = joursRestants(evenement.date);
-  const reste = evenement.budgetPrevu - evenement.budgetDepense;
-  const pourcentage = evenement.budgetPrevu > 0
-    ? Math.min(100, Math.round((evenement.budgetDepense / evenement.budgetPrevu) * 100))
+  const jours = evenement.joursRestants();
+  const hausse = -evenement.calculerReste(); // > 0 si les tarifs ont augmenté depuis la création
+  const progression = evenement.nbInvites > 0
+    ? Math.min(100, Math.round((invites.length / evenement.nbInvites) * 100))
     : 0;
-  const depassement = evenement.budgetDepense > evenement.budgetPrevu;
   const actif = evenement.statut === 'Planifié' || evenement.statut === 'En cours';
 
   return (
@@ -37,42 +34,32 @@ const CarteEvenement = ({ evenement, salle, prestataires, invites, onSupprimer, 
           </p>
 
           <div className="ligne-meta">
-            <span><em>Budget</em> {formaterDH(evenement.budgetPrevu)}</span>
             <span><em>Invités</em> {invites.length} / {evenement.nbInvites}</span>
-            <span><em>Prestataires</em> {prestataires.length}</span>
+            <span><em>Prestataires</em> {evenement.prestatairesConfirmes.length}/{prestataires.length} confirmé(s)</span>
           </div>
 
-          <div className="barre" title={`${pourcentage}% du budget utilisé`}>
-            <div className={`barre-remplie ${depassement ? 'barre-depassement' : ''}`} style={{ width: `${pourcentage}%` }} />
+          <div className="barre" title={`${progression}% des invités ajoutés`}>
+            <div className="barre-remplie" style={{ width: `${progression}%` }} />
           </div>
         </div>
       </div>
 
       <div className="ligne-cote">
-        <span className={`badge-statut badge-cote ${CLASSES_STATUT[evenement.statut] || ''}`}>
-          {evenement.statut}
-        </span>
-        <span className="cote-label">{depassement ? 'Dépassement' : 'Reste'}</span>
-        <span className={`cote-montant ${depassement ? 'texte-rouge' : ''}`}>
-          {formaterDH(Math.abs(reste))}
-        </span>
+        <span className={`badge-statut badge-cote ${CLASSES_STATUT[evenement.statut] || ''}`}>{evenement.statut}</span>
+        <span className="cote-label">Prix total</span>
+        <span className="cote-montant">{formaterDH(evenement.budgetDepense)}</span>
+        {hausse > 0 && <span className="cote-label texte-rouge">+{formaterDH(hausse)} (hausse des tarifs)</span>}
 
         {evenement.statut === 'Planifié' && (
-          <button className="btn btn-primary" onClick={() => onChangerStatut(evenement.id, 'En cours')}>
-            Démarrer
-          </button>
+          <button className="btn btn-primary" onClick={() => onChangerStatut(evenement.id, 'En cours')}>Démarrer</button>
         )}
         {evenement.statut === 'En cours' && (
-          <button className="btn btn-primary" onClick={() => onChangerStatut(evenement.id, 'Terminé')}>
-            Terminer
-          </button>
+          <button className="btn btn-primary" onClick={() => onChangerStatut(evenement.id, 'Terminé')}>Terminer</button>
         )}
 
         <div className="cote-liens">
           <button className="lien" onClick={() => onModifier(evenement)}>Modifier</button>
-          {actif && (
-            <button className="lien" onClick={() => onChangerStatut(evenement.id, 'Annulé')}>Annuler</button>
-          )}
+          {actif && <button className="lien" onClick={() => onChangerStatut(evenement.id, 'Annulé')}>Annuler</button>}
           <button className="lien lien-danger" onClick={() => onSupprimer(evenement.id)}>Supprimer</button>
         </div>
       </div>

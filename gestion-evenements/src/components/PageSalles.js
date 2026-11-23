@@ -5,17 +5,17 @@ import { formaterDH, formaterDate } from '../utils/format';
 
 const CHAMPS = [
   { name: 'nom', label: 'Nom de la salle', required: true, placeholder: 'Ex : Salle Atlas' },
-  { name: 'capacite', label: 'Capacité (personnes)', type: 'number', required: true },
+  { name: 'capacite', label: 'Capacité (personnes)', type: 'number', required: true, min: 1 },
   { name: 'adresse', label: 'Adresse', required: true },
   { name: 'tarif', label: 'Tarif (DH)', type: 'number', required: true },
 ];
 
-const PageSalles = ({ gestion, onChange }) => {
+const PageSalles = ({ gestion, onChange, lectureSeule = false }) => {
   const [modal, setModal] = useState(null); // null | { salle }
 
   const enregistrer = (d) => {
-    if (modal.salle) gestion.modifierSalle(modal.salle.id, d);
-    else gestion.ajouterSalle(d);
+    const res = modal.salle ? gestion.modifierSalle(modal.salle.id, d) : gestion.ajouterSalle(d);
+    if (res && res.ok === false) { window.alert(res.raison); return; }
     setModal(null);
     onChange();
   };
@@ -34,13 +34,16 @@ const PageSalles = ({ gestion, onChange }) => {
       <header className="page-header">
         <h1>Salles</h1>
         <p>Les lieux disponibles et leurs réservations.</p>
+        {lectureSeule && <p className="note-lecture">Consultation uniquement : la gestion est réservée à l'administration.</p>}
       </header>
 
       <div className="section-header">
         <h2>Toutes les salles ({salles.length})</h2>
-        <button className="btn btn-primary btn-lg" onClick={() => setModal({ salle: null })}>
-          Ajouter une salle
-        </button>
+        {!lectureSeule && (
+          <button className="btn btn-primary btn-lg" onClick={() => setModal({ salle: null })}>
+            Ajouter une salle
+          </button>
+        )}
       </div>
 
       <div className="grille-evenements">
@@ -69,10 +72,12 @@ const PageSalles = ({ gestion, onChange }) => {
                   )}
                 </div>
               </div>
-              <div className="carte-actions">
-                <button className="btn btn-warning" onClick={() => setModal({ salle: s })}>Modifier</button>
-                <button className="btn btn-danger" onClick={() => supprimer(s)}>Supprimer</button>
-              </div>
+              {!lectureSeule && (
+                <div className="carte-actions">
+                  <button className="btn btn-warning" onClick={() => setModal({ salle: s })}>Modifier</button>
+                  <button className="btn btn-danger" onClick={() => supprimer(s)}>Supprimer</button>
+                </div>
+              )}
             </div>
           );
         })}
