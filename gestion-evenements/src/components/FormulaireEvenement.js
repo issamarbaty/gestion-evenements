@@ -4,7 +4,17 @@ import { formaterDH, formaterDate } from '../utils/format';
 
 const ETAPES = ['Informations', 'Salle', 'Prestataires', 'Récapitulatif'];
 // champs validés à chaque étape
-const CHAMPS_ETAPE = [['titre', 'type', 'date', 'nbInvites'], ['salleId'], [], []];
+const CHAMPS_ETAPE = [['titre', 'type', 'date', 'nbInvites', 'budgetPrevu'], ['salleId'], ['cout'], ['cout']];
+
+// Budget restant = budget - prix de la salle - prix des prestataires choisis
+const PanneauBudget = ({ budget, coutSalle, coutPrestataires, restant }) => (
+  <div className={`panneau-budget ${restant < 0 ? 'panneau-budget-alerte' : ''}`}>
+    <div className="panneau-ligne"><span>Budget</span><strong>{formaterDH(budget)}</strong></div>
+    <div className="panneau-ligne"><span>− Salle</span><strong>{formaterDH(coutSalle)}</strong></div>
+    <div className="panneau-ligne"><span>− Prestataires</span><strong>{formaterDH(coutPrestataires)}</strong></div>
+    <div className="panneau-total"><span>Budget restant</span><strong>{formaterDH(restant)}</strong></div>
+  </div>
+);
 
 const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
   const typeConnu = evenement ? TYPES.includes(evenement.type) : true;
@@ -16,6 +26,7 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
     typeAutre: evenement && !typeConnu ? evenement.type : '',
     date: evenement ? evenement.date : '',
     nbInvites: evenement ? evenement.nbInvites : '',
+    budgetPrevu: evenement ? evenement.budgetPrevu : '',
     salleId: evenement ? evenement.salleId : '',
     statut: evenement ? evenement.statut : 'Planifié',
     prestataireIds: evenement ? [...evenement.prestataireIds] : [],
@@ -38,16 +49,20 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
       delete suivant[nom];
       if (nom === 'typeAutre') delete suivant.type;
       if (nom === 'date' || nom === 'nbInvites') delete suivant.salleId;
+      if (nom === 'budgetPrevu') { delete suivant.salleId; delete suivant.cout; }
       return suivant;
     });
   };
 
-  const basculerPrestataire = (id) => setV(prev => ({
-    ...prev,
-    prestataireIds: prev.prestataireIds.includes(id)
-      ? prev.prestataireIds.filter(x => x !== id)
-      : [...prev.prestataireIds, id],
-  }));
+  const basculerPrestataire = (id) => {
+    setV(prev => ({
+      ...prev,
+      prestataireIds: prev.prestataireIds.includes(id)
+        ? prev.prestataireIds.filter(x => x !== id)
+        : [...prev.prestataireIds, id],
+    }));
+    setErreurs(prev => { const s = { ...prev }; delete s.cout; return s; });
+  };
 
   const validerEtape = (n) => {
     const toutes = gestion.validerEvenement(donnees(), ignoreId);
@@ -66,13 +81,27 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
     onSave(donnees());
   };
 
-  // étape 2 : uniquement les salles libres et assez grandes
-  const sallesOk = etape === 1 ? gestion.getSallesDisponibles(Number(v.nbInvites), v.date, ignoreId) : [];
-
-  // étape 4 : prix total
+  // ----- budget en direct -----
+  const budget = Number(v.budgetPrevu) || 0;
   const salleChoisie = gestion.getSalleParId(Number(v.salleId));
+  const tousPrestataires = gestion.getPrestataires();
   const prestatairesChoisis = v.prestataireIds.map(id => gestion.getPrestataireParId(id)).filter(Boolean);
-  const total = (salleChoisie ? salleChoisie.tarif : 0) + prestatairesChoisis.reduce((t, p) => t + p.tarif, 0);
+  const coutSalle = salleChoisie ? salleChoisie.tarif : 0;
+  const coutPrestataires = prestatairesChoisis.reduce((t, p) => t + p.tarif, 0);
+  const total = coutSalle + coutPrestataires;
+  const restant = budget - total;
+
+  // étape 2 : salles libres, assez grandes, et dans le budget
+  const sallesOk = etape === 1 ? gestion.getSallesDisponibles(Number(v.nbInvites), v.date, ignoreId) : [];
+  const sallesAbordables = sallesOk.filter(s => s.tarif <= budget);
+
+  // étape 3 : prestataires encore finançables
+  const nonChoisis = tousPrestataires.filter(p => !v.prestataireIds.includes(p.id));
+  const aucunAbordable = nonChoisis.length > 0 && nonChoisis.every(p => p.tarif > restant);
+  let messageBudget = '';
+  if (restant < 0) messageBudget = `Budget dépassé de ${formaterDH(-restant)} : retirez un prestataire.`;
+  else if (restant === 0) messageBudget = 'Budget épuisé : vous avez utilisé tout votre budget.';
+  else if (aucunAbordable) messageBudget = `Budget restant insuffisant (${formaterDH(restant)}) pour ajouter un autre prestataire.`;
 
   return (
     <form
@@ -119,60 +148,91 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
             </div>
           )}
 
-          <div className="champ">
-            <label htmlFor="nbInvites">Nombre d'invités</label>
-            <input id="nbInvites" type="number" min="1" value={v.nbInvites} onChange={(e) => maj('nbInvites', e.target.value)} />
-            {erreurs.nbInvites && <span className="erreur">{erreurs.nbInvites}</span>}
+          <div className="form-ligne">
+            <div className="champ">
+              <label htmlFor="nbInvites">Nombre d'invités</label>
+              <input id="nbInvites" type="number" min="1" value={v.nbInvites} onChange={(e) => maj('nbInvites', e.target.value)} />
+              {erreurs.nbInvites && <span className="erreur">{erreurs.nbInvites}</span>}
+            </div>
+            <div className="champ">
+              <label htmlFor="budgetPrevu">Budget (DH)</label>
+              <input id="budgetPrevu" type="number" min="1" value={v.budgetPrevu} onChange={(e) => maj('budgetPrevu', e.target.value)} placeholder="Ex : 50000" />
+              {erreurs.budgetPrevu && <span className="erreur">{erreurs.budgetPrevu}</span>}
+            </div>
           </div>
         </>
       )}
 
       {etape === 1 && (
-        <div className="champ">
-          <label>Salle pour {v.nbInvites} invités le {formaterDate(v.date)}</label>
-          {sallesOk.length === 0 ? (
-            <div className="message-vide">
-              <strong>Aucune salle disponible ne peut accueillir le nombre d'invités indiqué.</strong>
-              <span>Modifiez le nombre d'invités ou la date pour voir d'autres salles.</span>
-            </div>
-          ) : (
-            <div className="choix-salles">
-              {sallesOk.map(s => (
-                <button
-                  type="button"
-                  key={s.id}
-                  className={`choix-salle ${Number(v.salleId) === s.id ? 'choix-salle-actif' : ''}`}
-                  onClick={() => maj('salleId', s.id)}
-                  aria-pressed={Number(v.salleId) === s.id}
-                >
-                  <strong>{s.nom}</strong>
-                  <span>{s.capacite} places · {s.adresse}</span>
-                  <span className="choix-prix">{formaterDH(s.tarif)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {erreurs.salleId && <span className="erreur">{erreurs.salleId}</span>}
-        </div>
+        <>
+          <PanneauBudget budget={budget} coutSalle={coutSalle} coutPrestataires={coutPrestataires} restant={restant} />
+          <div className="champ">
+            <label>Salle pour {v.nbInvites} invités le {formaterDate(v.date)}</label>
+            {sallesOk.length === 0 ? (
+              <div className="message-vide">
+                <strong>Aucune salle disponible ne peut accueillir le nombre d'invités indiqué.</strong>
+                <span>Modifiez le nombre d'invités ou la date pour voir d'autres salles.</span>
+              </div>
+            ) : (
+              <>
+                {sallesAbordables.length === 0 && (
+                  <div className="message-budget">
+                    Budget insuffisant : aucune salle disponible n'est dans votre budget de {formaterDH(budget)}.
+                  </div>
+                )}
+                <div className="choix-salles">
+                  {sallesOk.map(s => {
+                    const horsBudget = s.tarif > budget;
+                    return (
+                      <button
+                        type="button"
+                        key={s.id}
+                        disabled={horsBudget}
+                        className={`choix-salle ${Number(v.salleId) === s.id ? 'choix-salle-actif' : ''}`}
+                        onClick={() => maj('salleId', s.id)}
+                        aria-pressed={Number(v.salleId) === s.id}
+                      >
+                        <strong>{s.nom}</strong>
+                        <span>{s.capacite} places · {s.adresse}</span>
+                        <span className="choix-prix">{formaterDH(s.tarif)}{horsBudget ? ' · hors budget' : ''}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {erreurs.salleId && <span className="erreur">{erreurs.salleId}</span>}
+          </div>
+        </>
       )}
 
       {etape === 2 && (
-        <div className="champ">
-          <label>Prestataires (optionnel)</label>
-          <div className="chips">
-            {gestion.getPrestataires().length === 0 && <span className="aide">Aucun prestataire disponible.</span>}
-            {gestion.getPrestataires().map(p => (
-              <button
-                type="button"
-                key={p.id}
-                className={`chip ${v.prestataireIds.includes(p.id) ? 'chip-actif' : ''}`}
-                onClick={() => basculerPrestataire(p.id)}
-              >
-                {p.nom} · {p.service} · {formaterDH(p.tarif)}
-              </button>
-            ))}
+        <>
+          <PanneauBudget budget={budget} coutSalle={coutSalle} coutPrestataires={coutPrestataires} restant={restant} />
+          <div className="champ">
+            <label>Prestataires (optionnel)</label>
+            <div className="chips">
+              {tousPrestataires.length === 0 && <span className="aide">Aucun prestataire disponible.</span>}
+              {tousPrestataires.map(p => {
+                const choisi = v.prestataireIds.includes(p.id);
+                const horsBudget = !choisi && p.tarif > restant;
+                return (
+                  <button
+                    type="button"
+                    key={p.id}
+                    disabled={horsBudget}
+                    className={`chip ${choisi ? 'chip-actif' : ''}`}
+                    onClick={() => basculerPrestataire(p.id)}
+                  >
+                    {p.nom} · {p.service} · {formaterDH(p.tarif)}{horsBudget ? ' · hors budget' : ''}
+                  </button>
+                );
+              })}
+            </div>
+            {messageBudget && <div className="message-budget">{messageBudget}</div>}
+            {erreurs.cout && <span className="erreur">{erreurs.cout}</span>}
           </div>
-        </div>
+        </>
       )}
 
       {etape === 3 && (
@@ -181,13 +241,16 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
             <div className="recap-ligne"><span>Événement</span><strong>{v.titre.trim()}</strong></div>
             <div className="recap-ligne"><span>Type · Date</span><strong>{donnees().type} · {formaterDate(v.date)}</strong></div>
             <div className="recap-ligne"><span>Invités</span><strong>{v.nbInvites}</strong></div>
-            <div className="recap-ligne"><span>Salle · {salleChoisie ? salleChoisie.nom : '—'}</span><strong>{formaterDH(salleChoisie ? salleChoisie.tarif : 0)}</strong></div>
+            <div className="recap-ligne"><span>Salle · {salleChoisie ? salleChoisie.nom : '—'}</span><strong>{formaterDH(coutSalle)}</strong></div>
             {prestatairesChoisis.map(p => (
               <div className="recap-ligne" key={p.id}><span>{p.nom} · {p.service}</span><strong>{formaterDH(p.tarif)}</strong></div>
             ))}
             {prestatairesChoisis.length === 0 && <div className="recap-ligne"><span>Prestataires</span><strong>Aucun</strong></div>}
             <div className="recap-total"><span>Prix total</span><strong>{formaterDH(total)}</strong></div>
+            <div className="recap-ligne"><span>Budget</span><strong>{formaterDH(budget)}</strong></div>
+            <div className="recap-ligne"><span>Reste du budget</span><strong className={restant < 0 ? 'texte-rouge' : ''}>{formaterDH(restant)}</strong></div>
           </div>
+          {erreurs.cout && <div className="message-budget">{erreurs.cout}</div>}
 
           {evenement && (
             <div className="champ">
@@ -206,7 +269,7 @@ const FormulaireEvenement = ({ gestion, evenement, onSave, onClose }) => {
           ? <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
           : <button type="button" className="btn btn-ghost" onClick={() => setEtape(etape - 1)}>Précédent</button>}
         {etape < ETAPES.length - 1
-          ? <button type="submit" className="btn btn-primary" disabled={etape === 1 && sallesOk.length === 0}>Suivant</button>
+          ? <button type="submit" className="btn btn-primary" disabled={etape === 1 && sallesAbordables.length === 0}>Suivant</button>
           : <button type="submit" className="btn btn-primary">{evenement ? 'Enregistrer' : "Créer l'événement"}</button>}
       </div>
     </form>

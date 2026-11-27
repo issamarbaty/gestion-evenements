@@ -1,29 +1,36 @@
 import React from 'react';
+import Icone from './Icones';
 import { formaterDH } from '../utils/format';
 
-const Statistiques = ({ stats }) => (
-  <section className="stats-grille">
-    <div className="stat-tuile">
-      <span className="stat-label">Événements</span>
-      <span className="stat-valeur">{stats.total}</span>
-      <span className="stat-sous">{stats.parStatut['En cours']} en cours · {stats.parStatut['Planifié']} planifiés</span>
+const Tuile = ({ label, valeur, sous, icone, accent, pct }) => (
+  <div className="stat-tuile">
+    <div className="stat-entete">
+      <span className="stat-label">{label}</span>
+      <span className={`stat-icone ${accent ? '' : 'stat-icone-neutre'}`}><Icone nom={icone} taille={15} /></span>
     </div>
-    <div className="stat-tuile">
-      <span className="stat-label">Prix total engagé</span>
-      <span className="stat-valeur">{formaterDH(stats.budgetPrevu)}</span>
-      <span className="stat-sous">Hors événements annulés</span>
-    </div>
-    <div className="stat-tuile">
-      <span className="stat-label">Coût actuel</span>
-      <span className="stat-valeur">{formaterDH(stats.budgetDepense)}</span>
-      <span className="stat-sous">Écart : {formaterDH(stats.budgetDepense - stats.budgetPrevu)}</span>
-    </div>
-    <div className="stat-tuile">
-      <span className="stat-label">Invités</span>
-      <span className="stat-valeur">{stats.invites}</span>
-      <span className="stat-sous">{stats.presents} présent(s)</span>
-    </div>
-  </section>
+    <span className="stat-valeur">{valeur}</span>
+    {pct !== undefined && (
+      <div className="barre"><div className="barre-remplie" style={{ width: `${pct}%` }} /></div>
+    )}
+    <span className="stat-sous">{sous}</span>
+  </div>
 );
+
+const Statistiques = ({ stats }) => {
+  const pctCout = stats.budgetPrevu > 0 ? Math.min(100, Math.round((stats.budgetDepense / stats.budgetPrevu) * 100)) : 0;
+  const pctPresents = stats.invites > 0 ? Math.round((stats.presents / stats.invites) * 100) : 0;
+  return (
+    <section className="stats-grille">
+      <Tuile label="Événements" icone="calendrier" valeur={stats.total}
+        sous={`${stats.parStatut['En cours']} en cours · ${stats.parStatut['Planifié']} planifiés`} />
+      <Tuile label="Budget total" icone="billets" accent valeur={formaterDH(stats.budgetPrevu)}
+        sous="Hors événements annulés" />
+      <Tuile label="Dépenses" icone="horloge" valeur={formaterDH(stats.budgetDepense)} pct={pctCout}
+        sous={`Reste : ${formaterDH(stats.budgetPrevu - stats.budgetDepense)}`} />
+      <Tuile label="Invités" icone="equipe" valeur={stats.invites} pct={pctPresents}
+        sous={`${stats.presents} présent(s) · ${pctPresents}%`} />
+    </section>
+  );
+};
 
 export default Statistiques;

@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { formaterDate } from '../utils/format';
 
 const CLASSES_RSVP = {
-  'Présent': 'statut-encours',
-  'Absent': 'statut-annule',
-  'En attente': 'statut-planifie',
-  'Non envoyée': 'statut-termine',
+  'Présent': 'statut-sombre',
+  'Absent': 'statut-planifie',
+  'En attente': 'statut-termine',
+  'Non envoyée': 'statut-annule',
 };
 
 const PageInvites = ({ gestion, onChange }) => {

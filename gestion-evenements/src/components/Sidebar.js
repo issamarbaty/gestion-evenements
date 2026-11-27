@@ -1,10 +1,12 @@
 import React from 'react';
 import Icone from './Icones';
+import logo from '../assets/logo.png';
 
 export const PAGES = {
   administrateur: [
     { id: 'salles', label: 'Salles', icone: 'salle' },
     { id: 'prestataires', label: 'Prestataires', icone: 'equipe' },
+    { id: 'gestion', label: 'Gestion événements', icone: 'calendrier' },
   ],
   organisateur: [
     { id: 'evenements', label: 'Événements', icone: 'grille' },
@@ -20,8 +22,8 @@ export const PAGES = {
 const Sidebar = ({ page, role, onNavigate, onReset }) => (
   <aside className="sidebar">
     <button className="sidebar-logo" onClick={() => onNavigate(PAGES[role][0].id)}>
-      <span className="logo-pastille"><Icone nom="logo" taille={20} /></span>
-      <span>EventCraft</span>
+      <img className="logo-img" src={logo} alt="" />
+      <span>Evently</span>
     </button>
 
     <nav className="sidebar-nav">
@@ -35,7 +37,7 @@ const Sidebar = ({ page, role, onNavigate, onReset }) => (
 
     {role === 'administrateur' && (
       <div className="sidebar-bas">
-        <button onClick={onReset} title="Revenir aux données d'exemple">
+        <button onClick={onReset} title="Effacer tous les événements et repartir de zéro">
           <Icone nom="recharger" />
           <span>Réinitialiser</span>
         </button>

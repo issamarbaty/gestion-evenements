@@ -11,6 +11,7 @@ import Modal from './components/Modal';
 import PageSalles from './components/PageSalles';
 import PagePrestataires from './components/PagePrestataires';
 import PageInvites from './components/PageInvites';
+import PageGestionEvenements from './components/PageGestionEvenements';
 import PagePrestations from './components/PagePrestations';
 
 const PAGE_PAR_DEFAUT = { administrateur: 'salles', organisateur: 'evenements', prestataire: 'prestations' };
@@ -56,17 +57,18 @@ const App = () => {
   };
 
   const reinitialiser = () => {
-    if (window.confirm("Revenir aux données d'exemple ? Vos données seront perdues.")) {
+    if (window.confirm('Effacer tous les événements et invités et repartir de zéro ?')) {
       gestion.reinitialiser();
       rafraichir();
     }
   };
 
-  const evenements = gestion.rechercherEvenements(recherche)
-    .filter(e => filtre === 'Tous' || e.statut === filtre)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // événements trouvés par la recherche de la barre du haut, triés par date
+  const recherches = gestion.rechercherEvenements(recherche).sort((a, b) => a.date.localeCompare(b.date));
+  const evenements = recherches.filter(e => filtre === 'Tous' || e.statut === filtre);
 
   const surEvenements = role === 'organisateur' && page === 'evenements';
+  const surGestion = role === 'administrateur' && page === 'gestion';
 
   return (
     <div className="app-fond">
@@ -78,7 +80,7 @@ const App = () => {
             role={role}
             onChangerRole={changerRole}
             recherche={recherche}
-            onRecherche={surEvenements ? setRecherche : null}
+            onRecherche={surEvenements || surGestion ? setRecherche : null}
             onNouveau={surEvenements ? () => setModal({ evenement: null }) : null}
           />
 
@@ -123,6 +125,14 @@ const App = () => {
             {/* Salles et prestataires : l'administration gère, l'organisateur consulte */}
             {page === 'salles' && <PageSalles gestion={gestion} onChange={rafraichir} lectureSeule={!admin} />}
             {page === 'prestataires' && <PagePrestataires gestion={gestion} onChange={rafraichir} lectureSeule={!admin} />}
+            {surGestion && (
+              <PageGestionEvenements
+                gestion={gestion}
+                evenements={recherches}
+                onChangerStatut={changerStatut}
+                onSupprimer={supprimer}
+              />
+            )}
             {page === 'invites' && <PageInvites gestion={gestion} onChange={rafraichir} />}
             {page === 'prestations' && <PagePrestations gestion={gestion} onChange={rafraichir} />}
           </main>

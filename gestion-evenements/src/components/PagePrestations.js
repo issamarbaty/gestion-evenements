@@ -67,7 +67,7 @@ const PagePrestations = ({ gestion, onChange }) => {
                     <td><span className={`badge-statut ${CLASSES_STATUT[e.statut] || ''}`}>{e.statut}</span></td>
                     <td>
                       {confirme
-                        ? <span className="badge-statut statut-encours">Confirmée</span>
+                        ? <span className="badge-statut statut-sombre">Confirmée</span>
                         : <button className="btn btn-primary" onClick={() => confirmer(e.id)}>Confirmer ma prestation</button>}
                     </td>
                   </tr>

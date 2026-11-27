@@ -39,6 +39,7 @@ class Evenement {
       type: d.type,
       date: d.date,
       nbInvites: Number(d.nbInvites),
+      budgetPrevu: Number(d.budgetPrevu),
       salleId: Number(d.salleId),
       statut: d.statut || this.statut,
       prestataireIds: ids,

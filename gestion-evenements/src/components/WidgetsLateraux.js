@@ -1,13 +1,14 @@
 import React from 'react';
+import Icone from './Icones';
 import { formaterDH } from '../utils/format';
 
 const CLASSES_RSVP = {
-  'Présent': 'statut-encours',
-  'Absent': 'statut-annule',
-  'En attente': 'statut-planifie',
-  'Non envoyée': 'statut-termine',
+  'Présent': 'statut-sombre',
+  'Absent': 'statut-planifie',
+  'En attente': 'statut-termine',
+  'Non envoyée': 'statut-annule',
 };
-const COULEURS_STATUT = { 'Planifié': '#6d5bd0', 'En cours': '#22c3a6', 'Terminé': '#b8b8cc', 'Annulé': '#f06292' };
+const COULEURS_STATUT = { 'Planifié': '#DC2626', 'En cours': '#0F172A', 'Terminé': '#94A3B8', 'Annulé': '#CBD5E1' };
 
 const initiales = (nom) => nom.split(' ').map(m => m[0]).slice(0, 2).join('').toUpperCase();
 
@@ -18,7 +19,7 @@ const Donut = ({ parStatut, total }) => {
   return (
     <div className="donut">
       <svg viewBox="0 0 120 120" role="img" aria-label="Répartition des événements par statut">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#f0eefb" strokeWidth="14" />
+        <circle cx="60" cy="60" r={R} fill="none" stroke="#F1F5F9" strokeWidth="14" />
         {total > 0 && Object.keys(parStatut).map(s => {
           const part = (parStatut[s] / total) * C;
           const cercle = (
@@ -28,8 +29,8 @@ const Donut = ({ parStatut, total }) => {
           decalage += part;
           return cercle;
         })}
-        <text x="60" y="58" textAnchor="middle" fontSize="22" fontWeight="700" fill="#1f1d3a">{total}</text>
-        <text x="60" y="74" textAnchor="middle" fontSize="9" fill="#8b8aa3">événements</text>
+        <text x="60" y="58" textAnchor="middle" fontSize="22" fontWeight="700" fill="#0F172A">{total}</text>
+        <text x="60" y="74" textAnchor="middle" fontSize="9" fill="#64748B">événements</text>
       </svg>
       <ul className="donut-legende">
         {Object.keys(parStatut).map(s => (
@@ -52,13 +53,13 @@ const GraphiquePrix = ({ evenements }) => {
 
   return (
     <svg className="graphique" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label="Prix total par événement">
-      <line x1="0" x2={largeur} y1={base} y2={base} stroke="#ececf6" />
+      <line x1="0" x2={largeur} y1={base} y2={base} stroke="#E2E8F0" />
       {donnees.map((e, i) => {
         const x = i * groupe + groupe / 2;
         return (
           <g key={e.id}>
-            <rect x={x - barre / 2} y={base - h(e.budgetDepense)} width={barre} height={h(e.budgetDepense)} rx="7" fill="#6d5bd0" />
-            <text x={x} y={base + 16} textAnchor="middle" fontSize="9.5" fill="#8b8aa3">
+            <rect x={x - barre / 2} y={base - h(e.budgetDepense)} width={barre} height={h(e.budgetDepense)} rx="6" fill="#DC2626" />
+            <text x={x} y={base + 16} textAnchor="middle" fontSize="9.5" fill="#64748B">
               {e.titre.length > 9 ? e.titre.slice(0, 8) + '…' : e.titre}
             </text>
           </g>
@@ -100,12 +101,12 @@ const WidgetsLateraux = ({ gestion }) => {
         <GraphiquePrix evenements={[...evenements]} />
       </section>
 
-      <section className="widget">
+      <section className="widget widget-alertes">
         <div className="widget-titre"><h3>Alertes</h3><span className="widget-compteur">{alertes.length}</span></div>
         {alertes.length === 0 && <p className="aide">Rien à signaler.</p>}
         {alertes.map(a => (
           <div className="widget-ligne" key={a.cle}>
-            <i className={`point point-${a.couleur}`} />
+            <span className="alerte-icone"><Icone nom="alerte" taille={16} /></span>
             <div className="widget-texte"><strong>{a.texte}</strong><span>{a.titre}</span></div>
           </div>
         ))}

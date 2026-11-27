@@ -1,7 +1,5 @@
 import React from 'react';
 
-const COULEURS = ['bleu', 'lavande', 'rose'];
-
 const EvenementsAVenir = ({ gestion }) => {
   const prochains = gestion.getTousEvenements()
     .filter(e => e.statut === 'Planifié' || e.statut === 'En cours')
@@ -19,7 +17,7 @@ const EvenementsAVenir = ({ gestion }) => {
           const pct = e.nbInvites > 0 ? Math.min(100, Math.round((nb / e.nbInvites) * 100)) : 0;
           const salle = gestion.getSalleParId(e.salleId);
           return (
-            <div className={`carte-avenir carte-${COULEURS[i % 3]}`} key={e.id}>
+            <div className={`carte-avenir ${i === 0 ? 'carte-accent' : ''}`} key={e.id}>
               <span className="badge-jours">
                 {jours > 0 ? `${jours} j restants` : jours === 0 ? "Aujourd'hui" : 'Passé'}
               </span>

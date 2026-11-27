@@ -2,9 +2,11 @@ import Evenement from '../models/Evenement';
 import Salle from '../models/Salle';
 import Prestataire from '../models/Prestataire';
 import Invite from '../models/Invite';
-import { dateISO, joursRestants } from '../utils/format';
+import { formaterDH, joursRestants } from '../utils/format';
 
-const CLE_STOCKAGE = 'gestion-evenements-v2';
+const CLE_STOCKAGE = 'gestion-evenements-v3';
+// anciennes sauvegardes (données de test) : supprimées au démarrage
+const ANCIENNES_CLES = ['gestion-evenements-v1', 'gestion-evenements-v2'];
 const REGEX_EMAIL = /^\S+@\S+\.\S+$/;
 
 export const STATUTS = ['Planifié', 'En cours', 'Terminé', 'Annulé'];
@@ -20,6 +22,7 @@ class GestionEvenementsService {
     this.prestataires = [];
     this.invites = [];
     this.ids = { evenement: 1, salle: 1, prestataire: 1, invite: 1 };
+    ANCIENNES_CLES.forEach(c => { try { localStorage.removeItem(c); } catch (e) { /* ignore */ } });
     if (!this.charger()) this.initialiserDonnees();
   }
 
@@ -64,6 +67,8 @@ class GestionEvenementsService {
 
   prochainId(type) { return this.ids[type]++; }
 
+  // Démarrage "propre" : aucun événement ni invité, seulement le catalogue de base
+  // (salles et prestataires) que l'administration peut modifier ou supprimer.
   initialiserDonnees() {
     this.evenements = [];
     this.salles = [];
@@ -71,39 +76,15 @@ class GestionEvenementsService {
     this.invites = [];
     this.ids = { evenement: 1, salle: 1, prestataire: 1, invite: 1 };
 
-    const atlas = this.ajouterSalle({ nom: 'Salle Atlas', capacite: 200, adresse: 'Agadir, Founty', tarif: 8000 });
-    const ocean = this.ajouterSalle({ nom: 'Salle Océan', capacite: 120, adresse: 'Agadir, Corniche', tarif: 5000 });
+    this.ajouterSalle({ nom: 'Salle Atlas', capacite: 200, adresse: 'Agadir, Founty', tarif: 8000 });
+    this.ajouterSalle({ nom: 'Salle Océan', capacite: 120, adresse: 'Agadir, Corniche', tarif: 5000 });
     this.ajouterSalle({ nom: 'Salle Sahara', capacite: 300, adresse: 'Agadir, Hay Mohammadi', tarif: 12000 });
 
-    const traiteur = this.ajouterPrestataire({ nom: 'Traiteur Al Baraka', service: 'Traiteur', telephone: '0612345678', tarif: 12000 });
-    const dj = this.ajouterPrestataire({ nom: 'DJ Atlas Sound', service: 'DJ / Musique', telephone: '0623456789', tarif: 4000 });
-    const deco = this.ajouterPrestataire({ nom: 'Fleurs & Déco', service: 'Décoration', telephone: '0634567890', tarif: 3000 });
-    const photo = this.ajouterPrestataire({ nom: 'Photo Studio Souss', service: 'Photographe', telephone: '0645678901', tarif: 2500 });
-    const sono = this.ajouterPrestataire({ nom: 'Sono Pro', service: 'Sonorisation', telephone: '0656789012', tarif: 3500 });
-
-    const mariage = this.ajouterEvenement({
-      titre: 'Mariage Sara & Omar', type: 'Mariage', date: dateISO(30),
-      nbInvites: 180, salleId: atlas.id, prestataireIds: [traiteur.id, dj.id, deco.id, photo.id],
-    });
-    this.ajouterEvenement({
-      titre: 'Conférence Tech Souss', type: 'Conférence', date: dateISO(4),
-      nbInvites: 100, salleId: ocean.id, prestataireIds: [sono.id],
-    });
-    this.ajouterEvenement({
-      titre: 'Anniversaire Yassine', type: 'Anniversaire', date: dateISO(50),
-      nbInvites: 50, salleId: ocean.id, prestataireIds: [deco.id],
-    });
-
-    const karim = this.ajouterInvite(mariage.id, 'Karim Benali', 'karim@mail.com').invite;
-    const salma = this.ajouterInvite(mariage.id, 'Salma Idrissi', 'salma@mail.com').invite;
-    this.ajouterInvite(mariage.id, 'Youssef Amrani', 'youssef@mail.com');
-    this.envoyerInvitation(karim.id);
-    this.envoyerInvitation(salma.id);
-    this.enregistrerReponse(karim.id, 'Présent');
-    this.enregistrerReponse(salma.id, 'Absent');
-
-    this.confirmerPrestation(mariage.id, traiteur.id);
-    this.confirmerPrestation(mariage.id, dj.id);
+    this.ajouterPrestataire({ nom: 'Traiteur Al Baraka', service: 'Traiteur', telephone: '0612345678', tarif: 12000 });
+    this.ajouterPrestataire({ nom: 'DJ Atlas Sound', service: 'DJ / Musique', telephone: '0623456789', tarif: 4000 });
+    this.ajouterPrestataire({ nom: 'Fleurs & Déco', service: 'Décoration', telephone: '0634567890', tarif: 3000 });
+    this.ajouterPrestataire({ nom: 'Photo Studio Souss', service: 'Photographe', telephone: '0645678901', tarif: 2500 });
+    this.ajouterPrestataire({ nom: 'Sono Pro', service: 'Sonorisation', telephone: '0656789012', tarif: 3500 });
   }
 
   // ---------- Budget ----------
@@ -119,10 +100,14 @@ class GestionEvenementsService {
 
   actualiserBudget(e) { return e.avec({ budgetDepense: this.budgetDe(e) }); }
 
-  // le budget n'est plus saisi : le prix total (salle + prestataires) devient le budget prévu
-  figerBudget(e) {
-    const b = this.actualiserBudget(e);
-    return b.avec({ budgetPrevu: b.budgetDepense });
+  // coût d'une sélection (salle + prestataires), sans créer d'événement
+  coutPour(salleId, prestataireIds = []) {
+    const salle = this.getSalleParId(Number(salleId));
+    const prestataires = prestataireIds
+      .map(id => this.getPrestataireParId(Number(id)))
+      .filter(Boolean)
+      .reduce((t, p) => t + p.tarif, 0);
+    return (salle ? salle.tarif : 0) + prestataires;
   }
 
   actualiserTousLesBudgets() {
@@ -147,11 +132,12 @@ class GestionEvenementsService {
       type: d.type,
       date: d.date,
       nbInvites: Number(d.nbInvites),
+      budgetPrevu: Number(d.budgetPrevu),
       salleId: Number(d.salleId),
       statut: d.statut || 'Planifié',
       prestataireIds: (d.prestataireIds || []).map(Number),
     });
-    const e = this.figerBudget(brut);
+    const e = this.actualiserBudget(brut);
     this.evenements = e.creer(this.evenements);
     this.sauvegarder();
     return e;
@@ -160,7 +146,7 @@ class GestionEvenementsService {
   modifierEvenement(id, d) {
     const e = this.getEvenementParId(id);
     if (!e) return null;
-    return this.remplacerEvenement(this.figerBudget(e.modifier(d)));
+    return this.remplacerEvenement(this.actualiserBudget(e.modifier(d)));
   }
 
   changerStatut(id, statut) {
@@ -207,6 +193,9 @@ class GestionEvenementsService {
     if (d.nbInvites === '' || !Number.isInteger(nb) || nb <= 0) erreurs.nbInvites = "Nombre d'invités invalide";
     else if (nb < dejaInvites) erreurs.nbInvites = `${dejaInvites} invités sont déjà enregistrés`;
 
+    const budget = Number(d.budgetPrevu);
+    if (d.budgetPrevu === '' || isNaN(budget) || budget <= 0) erreurs.budgetPrevu = 'Budget invalide';
+
     if (!d.salleId) {
       erreurs.salleId = 'Choisissez une salle';
     } else {
@@ -215,7 +204,15 @@ class GestionEvenementsService {
       else if (!erreurs.nbInvites && nb > salle.capacite) erreurs.salleId = `Capacité insuffisante (${salle.capacite} places)`;
       else if (d.date && d.statut !== 'Annulé' && !salle.verifierDisponibilite(d.date, this.evenements, ignoreId)) {
         erreurs.salleId = 'Salle déjà réservée à cette date';
+      } else if (!erreurs.budgetPrevu && salle.tarif > budget) {
+        erreurs.salleId = 'Cette salle dépasse votre budget';
       }
+    }
+
+    // le coût total (salle + prestataires) ne doit pas dépasser le budget
+    if (!erreurs.budgetPrevu && !erreurs.salleId && d.salleId) {
+      const total = this.coutPour(d.salleId, d.prestataireIds);
+      if (total > budget) erreurs.cout = `Le coût total (${formaterDH(total)}) dépasse le budget (${formaterDH(budget)})`;
     }
     return erreurs;
   }
