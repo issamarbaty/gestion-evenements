@@ -3,9 +3,21 @@ import Icone from './Icones';
 
 const TAILLE_MAX = 2 * 1024 * 1024;
 
+// Un champ liste qui propose « Autre » ouvre un champ texte pour saisir la valeur personnalisée.
+const estAutre = (c) => Array.isArray(c.options) && c.options.includes('Autre');
+const initialiser = (champs, valeurs) => {
+  const v = { ...valeurs };
+  champs.filter(estAutre).forEach(c => {
+    const actuelle = v[c.name];
+    if (actuelle && !c.options.includes(actuelle)) { v[`${c.name}Autre`] = actuelle; v[c.name] = 'Autre'; } // valeur déjà personnalisée (modification)
+    else v[`${c.name}Autre`] = v[`${c.name}Autre`] || '';
+  });
+  return v;
+};
+
 // Formulaire générique : text, number, email, password, select (options), textarea, photo (téléversement)
 const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onCancel }) => {
-  const [valeurs, setValeurs] = useState(valeursInitiales);
+  const [valeurs, setValeurs] = useState(() => initialiser(champs, valeursInitiales));
   const [erreurs, setErreurs] = useState({});
   const [apercus, setApercus] = useState({});
   const [enCours, setEnCours] = useState(false);
@@ -13,7 +25,7 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
 
   const changer = (nom, valeur) => {
     setValeurs(prev => ({ ...prev, [nom]: valeur }));
-    setErreurs(prev => ({ ...prev, [nom]: undefined }));
+    setErreurs(prev => ({ ...prev, [nom]: undefined, [nom.replace(/Autre$/, '')]: undefined }));
   };
   const minimum = (c) => (c.min !== undefined ? c.min : 0);
 
@@ -39,6 +51,7 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
       if (c.required && vide) err[c.name] = 'Champ obligatoire';
       else if (c.type === 'number' && (isNaN(Number(v)) || Number(v) < minimum(c))) err[c.name] = 'Valeur invalide';
       else if (c.motif && !vide && !c.motif.test(String(v).trim())) err[c.name] = c.messageMotif || 'Format invalide';
+      if (!err[c.name] && estAutre(c) && v === 'Autre' && !String(valeurs[`${c.name}Autre`] || '').trim()) err[c.name] = c.autreErreur || 'Précisez la valeur';
     });
     setErreurs(err);
     if (Object.keys(err).filter(k => err[k]).length > 0) return;
@@ -50,7 +63,7 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
         resultat[c.name] = fichier;
         resultat.retirerPhoto = !fichier && !!valeurs[`${c.name}Retiree`];
       } else {
-        const v = valeurs[c.name];
+        const v = estAutre(c) && valeurs[c.name] === 'Autre' ? valeurs[`${c.name}Autre`] : valeurs[c.name];
         resultat[c.name] = c.type === 'number' ? Number(v) : String(v === undefined || v === null ? '' : v).trim();
       }
     });
@@ -87,9 +100,18 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
           <div className="champ" key={c.name}>
             <label htmlFor={id}>{c.label}</label>
             {c.options ? (
-              <select id={id} value={valeurs[c.name]} onChange={(e) => changer(c.name, e.target.value)}>
-                {c.options.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
+              <>
+                <select id={id} value={valeurs[c.name]} onChange={(e) => changer(c.name, e.target.value)}>
+                  {c.options.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {estAutre(c) && valeurs[c.name] === 'Autre' && (
+                  <input
+                    id={`${id}Autre`} type="text" className="champ-autre" autoFocus
+                    placeholder={c.autrePlaceholder || 'Précisez…'} aria-label={c.autreLabel || `Précisez : ${c.label}`}
+                    value={valeurs[`${c.name}Autre`] || ''} onChange={(e) => changer(`${c.name}Autre`, e.target.value)}
+                  />
+                )}
+              </>
             ) : c.type === 'textarea' ? (
               <textarea id={id} rows={c.lignes || 4} value={valeurs[c.name] || ''} placeholder={c.placeholder || ''} onChange={(e) => changer(c.name, e.target.value)} />
             ) : (

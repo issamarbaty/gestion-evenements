@@ -11,7 +11,7 @@ const Inscription = () => {
   const [params] = useSearchParams();
   const [v, setV] = useState({
     role: params.get('role') === 'prestataire' ? 'prestataire' : 'organisateur', nom: '', email: '', telephone: '',
-    service: SERVICES[0], tarif: '', password: '', password_confirmation: '',
+    service: SERVICES[0], serviceAutre: '', tarif: '', password: '', password_confirmation: '',
   });
   const [erreurs, setErreurs] = useState({});
   const [erreurGenerale, setErreurGenerale] = useState('');
@@ -35,6 +35,7 @@ const Inscription = () => {
     if (v.telephone.trim() && !/^0\d{9}$/.test(v.telephone.trim())) err.telephone = 'Format : 0612345678';
     if (prestataire) {
       if (!v.telephone.trim()) err.telephone = 'Le téléphone est obligatoire';
+      if (v.service === 'Autre' && !v.serviceAutre.trim()) err.serviceAutre = 'Précisez votre service';
       if (v.tarif === '' || isNaN(Number(v.tarif)) || Number(v.tarif) < 0) err.tarif = 'Tarif invalide';
     }
     setErreurs(err);
@@ -44,7 +45,7 @@ const Inscription = () => {
     setErreurGenerale('');
     const res = await inscrire({
       role: v.role, nom: v.nom.trim(), email: v.email.trim(), telephone: v.telephone.trim() || undefined,
-      service: prestataire ? v.service : undefined, tarif: prestataire ? Number(v.tarif) : undefined,
+      service: prestataire ? (v.service === 'Autre' ? v.serviceAutre.trim() : v.service) : undefined, tarif: prestataire ? Number(v.tarif) : undefined,
       password: v.password, password_confirmation: v.password_confirmation,
     });
     setEnCours(false);
@@ -86,6 +87,12 @@ const Inscription = () => {
               <select id="service" value={v.service} onChange={(e) => maj('service', e.target.value)}>
                 {SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
+              {v.service === 'Autre' && (
+                <>
+                  <input id="serviceAutre" type="text" placeholder="Précisez votre service" aria-label="Précisez votre service" value={v.serviceAutre} onChange={(e) => maj('serviceAutre', e.target.value)} />
+                  {erreurs.serviceAutre && <span className="erreur">{erreurs.serviceAutre}</span>}
+                </>
+              )}
             </div>
             {champ('tarif', 'Tarif (DH)', 'number', { min: 0 })}
           </div>

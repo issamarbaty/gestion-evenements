@@ -11,6 +11,7 @@ import TableEvenements from '../components/TableEvenements';
 import WidgetsLateraux, { calculerAlertes } from '../components/WidgetsLateraux';
 import FormulaireEvenement from '../components/FormulaireEvenement';
 import Modal from '../components/Modal';
+import ModalInvites from '../components/ModalInvites';
 import Icone from '../components/Icones';
 import PageSalles from '../components/PageSalles';
 import PagePrestataires from '../components/PagePrestataires';
@@ -43,6 +44,7 @@ const EspaceUtilisateur = () => {
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState('Tous');
   const [modal, setModal] = useState(null); // null | { evenement }
+  const [invitesId, setInvitesId] = useState(null); // événement dont on gère les invités
 
   if (!pret) return <Chargement />;
   if (erreur) {
@@ -141,6 +143,7 @@ const EspaceUtilisateur = () => {
                   total={gestion.getTousEvenements().length}
                   onSupprimer={supprimer} onChangerStatut={changerStatut}
                   onModifier={(evenement) => setModal({ evenement })} onNouveau={() => setModal({ evenement: null })}
+                  onInvites={(e) => setInvitesId(e.id)}
                 />
               </div>
               <aside className="colonne-laterale"><WidgetsLateraux gestion={gestion} /></aside>
@@ -160,6 +163,7 @@ const EspaceUtilisateur = () => {
           <FormulaireEvenement gestion={gestion} evenement={modal.evenement} onSave={enregistrerEvenement} onClose={() => setModal(null)} />
         </Modal>
       )}
+      {invitesId && <ModalInvites gestion={gestion} evenementId={invitesId} onChange={rafraichir} onClose={() => setInvitesId(null)} />}
     </>
   );
 };

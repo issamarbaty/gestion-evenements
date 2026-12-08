@@ -46,16 +46,17 @@ class AuthController extends Controller
         return $this->reponseToken($user, 201);
     }
 
-    // Espace utilisateur : refuse les comptes administrateur
-    public function login(LoginRequest $request): JsonResponse
+    // POST /login/organisateur  et  POST /login/prestataire
+    // Chaque espace n'accepte QUE le rôle correspondant : un organisateur ne peut pas entrer dans l'espace prestataire (et inversement)
+    public function login(LoginRequest $request, string $role): JsonResponse
     {
-        return $this->connecter($request, false);
+        return $this->connecter($request, $role);
     }
 
     // Espace administration : n'accepte QUE les comptes administrateur
     public function adminLogin(LoginRequest $request): JsonResponse
     {
-        return $this->connecter($request, true);
+        return $this->connecter($request, 'admin');
     }
 
     public function logout(Request $request): JsonResponse
@@ -70,15 +71,24 @@ class AuthController extends Controller
         return response()->json((new UserResource($request->user()))->resolve());
     }
 
-    private function connecter(LoginRequest $request, bool $espaceAdmin): JsonResponse
+    private function connecter(LoginRequest $request, string $espace): JsonResponse
     {
         $user = User::where('email', $request->input('email'))->first();
 
-        $roleAutorise = $user && ($espaceAdmin ? $user->isAdmin() : !$user->isAdmin());
+        // identifiants faux, ou compte admin utilisé hors de /admin/login : même message, on ne révèle rien
+        $invalide = ValidationException::withMessages(['email' => ['Identifiants invalides.']]);
+        if (!$user || !Hash::check($request->input('password'), $user->password)) {
+            throw $invalide;
+        }
+        if ($espace === 'admin' ? !$user->isAdmin() : $user->isAdmin()) {
+            throw $invalide;
+        }
 
-        // même message dans tous les cas : on ne révèle ni l'existence du compte ni son rôle
-        if (!$user || !$roleAutorise || !Hash::check($request->input('password'), $user->password)) {
-            throw ValidationException::withMessages(['email' => ['Identifiants invalides.']]);
+        // identifiants corrects mais mauvais espace : aucun token n'est délivré
+        if ($espace !== 'admin' && $user->role !== $espace) {
+            throw ValidationException::withMessages([
+                'email' => ["Ce compte est un compte {$user->role} : connectez-vous depuis l'espace {$user->role}."],
+            ]);
         }
 
         return $this->reponseToken($user);

@@ -51,6 +51,26 @@ class Event extends Model
         return (int) ($salle + $this->prestataires->sum('tarif'));
     }
 
+    // Conditions pour passer à « Terminé » : tous les prestataires associés ont confirmé
+    // ET au moins un invité a confirmé sa présence. Retourne la liste des conditions non remplies.
+    public function blocagesTerminaison(): array
+    {
+        $blocages = [];
+
+        $total = $this->prestataires()->count();
+        $confirmes = $this->prestataires()->wherePivot('confirme', true)->count();
+        if ($confirmes < $total) {
+            $manque = $total - $confirmes;
+            $blocages[] = "{$manque} prestataire(s) n'ont pas encore confirmé leur participation";
+        }
+
+        if (!$this->invites()->where('statut_rsvp', Invite::PRESENT)->exists()) {
+            $blocages[] = "aucun invité n'a confirmé sa présence";
+        }
+
+        return $blocages;
+    }
+
     // + calculerReste() du diagramme
     public function calculerReste(): int
     {

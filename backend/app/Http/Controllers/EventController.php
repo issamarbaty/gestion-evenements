@@ -83,18 +83,39 @@ class EventController extends Controller
         return response()->json((new EventResource($event->fresh(self::RELATIONS)))->resolve());
     }
 
-    // Démarrer / Terminer / Annuler
+    // Démarrer (-> « En cours » immédiatement) / Terminer / Annuler, avec règles de transition côté serveur
     public function changerStatut(Request $request, Event $event): JsonResponse
     {
         $this->autoriserEvenement($request, $event);
         $d = $request->validate(['statut' => ['required', Rule::in(Event::STATUTS)]]);
+        $cible = $d['statut'];
 
-        if ($d['statut'] !== 'Annulé' && !$event->salle->estDisponible($event->date->format('Y-m-d'), $event->id)) {
-            return response()->json(['message' => 'Salle déjà réservée à cette date.', 'errors' => ['statut' => ['Salle déjà réservée à cette date.']]], 422);
+        $autorises = [
+            'Planifié' => ['En cours', 'Annulé'],
+            'En cours' => ['Terminé', 'Annulé'],
+            'Terminé' => [],
+            'Annulé' => [],
+        ];
+        if (!in_array($cible, $autorises[$event->statut] ?? [], true)) {
+            return $this->refus("Passage impossible de « {$event->statut} » à « {$cible} ».");
         }
-        $event->update(['statut' => $d['statut']]);
+
+        // « Terminé » : tous les prestataires confirmés + au moins un invité présent
+        if ($cible === 'Terminé') {
+            $blocages = $event->blocagesTerminaison();
+            if ($blocages) {
+                return $this->refus("Impossible de terminer l'événement : " . implode(' ; ', $blocages) . '.');
+            }
+        }
+
+        $event->update(['statut' => $cible]);
 
         return response()->json((new EventResource($event->fresh(self::RELATIONS)))->resolve());
+    }
+
+    private function refus(string $message): JsonResponse
+    {
+        return response()->json(['message' => $message, 'errors' => ['statut' => [$message]]], 422);
     }
 
     public function destroy(Request $request, Event $event): JsonResponse

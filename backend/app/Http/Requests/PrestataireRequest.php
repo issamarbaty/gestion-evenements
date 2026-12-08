@@ -20,7 +20,7 @@ class PrestataireRequest extends FormRequest
 
         return [
             'nom' => ['required', 'string', 'max:120'],
-            'service' => ['required', Rule::in(Prestataire::SERVICES)],
+            'service' => ['required', 'string', 'max:60'],
             'telephone' => ['required', 'regex:/^0\d{9}$/'],
             'tarif' => ['required', 'integer', 'min:0'],
             'description' => ['nullable', 'string', 'max:2000'],

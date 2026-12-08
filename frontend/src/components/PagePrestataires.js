@@ -8,7 +8,7 @@ import { formaterDH } from '../utils/format';
 
 const CHAMPS = [
   { name: 'nom', label: 'Nom du prestataire / entreprise', required: true, placeholder: 'Ex : Traiteur Al Baraka' },
-  { name: 'service', label: 'Service', options: SERVICES },
+  { name: 'service', label: 'Service', options: SERVICES, autreLabel: 'Précisez le service', autrePlaceholder: 'Ex : Location de mobilier', autreErreur: 'Précisez le service' },
   { name: 'telephone', label: 'Téléphone', required: true, motif: /^0\d{9}$/, messageMotif: 'Format : 0612345678' },
   { name: 'tarif', label: 'Tarif (DH)', type: 'number', required: true },
   { name: 'description', label: 'Description des services', type: 'textarea', placeholder: 'Présentez précisément les services proposés…' },

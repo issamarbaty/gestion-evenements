@@ -44,8 +44,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const connecter = (email, password) =>
-    demander(apiUtilisateur, 'utilisateur', '/login', { email, password }, setUtilisateur);
+  // role = espace de connexion visité ('organisateur' | 'prestataire') : le serveur refuse un compte d'un autre rôle
+  const connecter = (email, password, role) =>
+    demander(apiUtilisateur, 'utilisateur', `/login/${role}`, { email, password }, setUtilisateur);
   const inscrire = (donnees) =>
     demander(apiUtilisateur, 'utilisateur', '/register', donnees, setUtilisateur);
   const connecterAdmin = (email, password) =>

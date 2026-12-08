@@ -8,7 +8,7 @@ const initiales = (t) => t.split(' ').filter(m => m.length > 1 || /[A-Za-z]/.tes
 const reference = (e) => `EV-${e.date.slice(0, 4)}-${String(e.id).padStart(3, '0')}`;
 
 // Tableau « Tous les événements » : filtres par statut + actions (démarrer, terminer, modifier, annuler, supprimer)
-const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSupprimer, onChangerStatut, onModifier, onNouveau }) => {
+const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSupprimer, onChangerStatut, onModifier, onNouveau, onInvites }) => {
   const tous = gestion.getTousEvenements();
   const compte = (s) => tous.filter(e => e.statut === s).length;
 
@@ -46,6 +46,7 @@ const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSuppr
                   const salle = gestion.getSalleParId(e.salleId);
                   const reste = e.calculerReste();
                   const actif = e.statut === 'Planifié' || e.statut === 'En cours';
+                  const blocages = gestion.getBlocagesTerminaison(e);
                   return (
                     <tr key={e.id}>
                       <td>
@@ -54,7 +55,7 @@ const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSuppr
                           <span><span className="cellule-nom">{e.titre}</span><span className="cellule-sous">Réf. {reference(e)} · {e.type}</span></span>
                         </div>
                       </td>
-                      <td><span className={`badge-statut ${CLASSES_STATUT[e.statut]}`}><i className="point-statut" />{e.statut}</span></td>
+                      <td><span className={`badge-statut ${CLASSES_STATUT[e.statut]}`}><i className="point-statut" />{e.statut}</span>{e.statut === 'En cours' && blocages.length > 0 && <span className="cellule-sous">Pour terminer : {blocages.join(' · ')}</span>}</td>
                       <td>{formaterDate(e.date)}<span className="cellule-sous">{salle ? salle.nom : '—'}</span></td>
                       <td><strong>{formaterDH(e.budgetPrevu)}</strong></td>
                       <td>{formaterDH(e.budgetDepense)}</td>
@@ -62,7 +63,8 @@ const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSuppr
                       <td>
                         <div className="cellule-actions">
                           {e.statut === 'Planifié' && <button className="btn btn-primary" onClick={() => onChangerStatut(e.id, 'En cours')}>Démarrer</button>}
-                          {e.statut === 'En cours' && <button className="btn btn-primary" onClick={() => onChangerStatut(e.id, 'Terminé')}>Terminer</button>}
+                          {e.statut === 'En cours' && <button className="btn btn-primary" disabled={blocages.length > 0} title={blocages.length > 0 ? `Impossible de terminer : ${blocages.join(' · ')}` : 'Terminer l\'événement'} onClick={() => onChangerStatut(e.id, 'Terminé')}>Terminer</button>}
+                          <button className="icone-btn" title="Gérer les invités" aria-label="Gérer les invités" onClick={() => onInvites(e)}><Icone nom="groups" taille={20} /></button>
                           <button className="icone-btn" title="Modifier" aria-label="Modifier" onClick={() => onModifier(e)}><Icone nom="edit" taille={20} /></button>
                           {actif && <button className="icone-btn" title="Annuler l'événement" aria-label="Annuler" onClick={() => onChangerStatut(e.id, 'Annulé')}><Icone nom="block" taille={20} /></button>}
                           <button className="icone-btn" title="Supprimer" aria-label="Supprimer" onClick={() => onSupprimer(e.id)}><Icone nom="delete" taille={20} /></button>

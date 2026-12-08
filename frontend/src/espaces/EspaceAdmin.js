@@ -7,6 +7,7 @@ import Coque from '../components/Coque';
 import Chargement from '../components/Chargement';
 import Logo from '../components/Logo';
 import Modal from '../components/Modal';
+import ModalInvites from '../components/ModalInvites';
 import FormulaireEvenement from '../components/FormulaireEvenement';
 import PageSalles from '../components/PageSalles';
 import PagePrestataires from '../components/PagePrestataires';
@@ -33,6 +34,7 @@ const EspaceAdmin = () => {
   const [params, setParams] = useSearchParams();
   const [recherche, setRecherche] = useState('');
   const [modal, setModal] = useState(null); // null | { evenement }
+  const [invitesId, setInvitesId] = useState(null); // événement dont on gère les invités
 
   const page = location.pathname.split('/')[2] || 'dashboard';
   const organisateurId = params.get('organisateur') || '';
@@ -110,6 +112,7 @@ const EspaceAdmin = () => {
                 onOrganisateur={(id) => setParams(id ? { organisateur: id } : {})}
                 onChangerStatut={changerStatut} onModifier={(evenement) => setModal({ evenement })}
                 onSupprimer={supprimer} onNouveau={() => setModal({ evenement: null })}
+                onInvites={(e) => setInvitesId(e.id)}
               />
             }
           />
@@ -126,6 +129,7 @@ const EspaceAdmin = () => {
           />
         </Modal>
       )}
+      {invitesId && <ModalInvites gestion={gestion} evenementId={invitesId} onChange={rafraichir} onClose={() => setInvitesId(null)} />}
     </>
   );
 };

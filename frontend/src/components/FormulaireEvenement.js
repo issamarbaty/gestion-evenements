@@ -311,7 +311,11 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
             <div className="champ">
               <label htmlFor="statut">Statut</label>
               <select id="statut" value={v.statut} onChange={(e) => maj('statut', e.target.value)}>
-                {STATUTS.map(s => <option key={s} value={s}>{s}</option>)}
+                {STATUTS.map(s => {
+                  // « Terminé » n'est proposé que si tous les prestataires ont confirmé et qu'un invité est présent
+                  const bloque = s === 'Terminé' && evenement.statut !== 'Terminé' && gestion.getBlocagesTerminaison(evenement).length > 0;
+                  return <option key={s} value={s} disabled={bloque}>{s}{bloque ? ' (conditions non remplies)' : ''}</option>;
+                })}
               </select>
               {erreurs.salleId && <span className="erreur">{erreurs.salleId}</span>}
             </div>

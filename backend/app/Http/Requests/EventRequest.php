@@ -64,6 +64,17 @@ class EventRequest extends FormRequest
             $salle = Salle::find((int) $this->input('salleId'));
             $statut = $this->input('statut') ?: ($event instanceof Event ? $event->statut : 'Planifié');
 
+            // un nouvel événement démarre « Planifié » ; « Terminé » n'est possible qu'à certaines conditions
+            if (!$event instanceof Event && $statut !== 'Planifié') {
+                $v->errors()->add('statut', 'Un nouvel événement commence toujours au statut « Planifié ».');
+            }
+            if ($event instanceof Event && $statut === 'Terminé' && $event->statut !== 'Terminé') {
+                $blocages = $event->blocagesTerminaison();
+                if ($blocages) {
+                    $v->errors()->add('statut', "Impossible de terminer l'événement : " . implode(' ; ', $blocages) . '.');
+                }
+            }
+
             if ($event instanceof Event) {
                 $deja = $event->invites()->count();
                 if ($nb < $deja) {

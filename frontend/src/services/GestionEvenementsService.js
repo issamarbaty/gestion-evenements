@@ -9,6 +9,17 @@ export const STATUTS = ['Planifié', 'En cours', 'Terminé', 'Annulé'];
 export const TYPES = ['Mariage', 'Conférence', 'Anniversaire', 'Séminaire', 'Soirée', 'Autre'];
 export const SERVICES = ['Traiteur', 'DJ / Musique', 'Décoration', 'Photographe', 'Sonorisation', 'Sécurité', 'Autre'];
 
+// Objet -> FormData (nécessaire pour envoyer une photo). Les fichiers sont gardés tels quels.
+const versFormData = (objet) => {
+  const f = new FormData();
+  Object.keys(objet).forEach(k => {
+    const v = objet[k];
+    if (v === undefined || v === null) return;
+    f.append(k, v instanceof Blob ? v : String(v));
+  });
+  return f;
+};
+
 /**
  * Les données ne sont plus dans localStorage : elles viennent de Laravel / MySQL.
  * Le service garde un cache (lecture synchrone pour les composants) rempli par charger().
@@ -129,6 +140,16 @@ class GestionEvenementsService {
     return erreurs;
   }
 
+  // « Terminé » n'est possible que si TOUS les prestataires associés ont confirmé ET qu'au moins un invité a confirmé sa présence.
+  // Retourne la liste des conditions non remplies (le serveur applique la même règle).
+  getBlocagesTerminaison(evenement) {
+    const blocages = [];
+    const nonConfirmes = evenement.prestataireIds.length - evenement.prestatairesConfirmes.length;
+    if (nonConfirmes > 0) blocages.push(`${nonConfirmes} prestataire(s) à confirmer`);
+    if (!this.getInvitesParEvenement(evenement.id).some(i => i.statutRSVP === 'Présent')) blocages.push('aucun invité présent');
+    return blocages;
+  }
+
   // ---------- Salles ----------
   getSalles() { return [...this.salles]; }
   getSalleParId(id) { return this.salles.find(s => s.id === id); }
@@ -139,8 +160,17 @@ class GestionEvenementsService {
     return this.salles.filter(s => s.capacite >= nbInvites && s.verifierDisponibilite(date, ignoreId));
   }
 
-  ajouterSalle(d) { return this.appeler('post', '/admin/salles', d); }
-  modifierSalle(id, d) { return this.appeler('put', `/admin/salles/${id}`, d); }
+  corpsSalle(d, methode) {
+    return versFormData({
+      nom: d.nom, capacite: d.capacite, adresse: d.adresse, tarif: d.tarif,
+      photo: d.photo instanceof Blob ? d.photo : undefined,
+      retirerPhoto: d.retirerPhoto ? '1' : undefined,
+      _method: methode,
+    });
+  }
+  ajouterSalle(d) { return this.appeler('post', '/admin/salles', this.corpsSalle(d)); }
+  // PUT + fichier : on envoie un POST avec _method=PUT (limitation de PHP pour multipart)
+  modifierSalle(id, d) { return this.appeler('post', `/admin/salles/${id}`, this.corpsSalle(d, 'PUT')); }
   supprimerSalle(id) { return this.appeler('delete', `/admin/salles/${id}`); }
 
   // ---------- Prestataires ----------
@@ -150,14 +180,28 @@ class GestionEvenementsService {
     return this.evenements.filter(e => e.prestataireIds.includes(prestataireId));
   }
 
-  corpsPrestataire(d) {
-    return {
-      nom: d.nom, service: d.service, telephone: d.telephone, tarif: Number(d.tarif),
+  corpsPrestataire(d, methode) {
+    return versFormData({
+      nom: d.nom, service: d.service, telephone: d.telephone, tarif: d.tarif,
+      description: d.description, inclus: d.inclus, specialites: d.specialites, options: d.options,
       email: d.email || undefined, motDePasse: d.motDePasse || undefined,
-    };
+      photo: d.photo instanceof Blob ? d.photo : undefined,
+      retirerPhoto: d.retirerPhoto ? '1' : undefined,
+      _method: methode,
+    });
   }
   ajouterPrestataire(d) { return this.appeler('post', '/admin/prestataires', this.corpsPrestataire(d)); }
-  modifierPrestataire(id, d) { return this.appeler('put', `/admin/prestataires/${id}`, this.corpsPrestataire(d)); }
+  modifierPrestataire(id, d) { return this.appeler('post', `/admin/prestataires/${id}`, this.corpsPrestataire(d, 'PUT')); }
+
+  // « Mon profil » (acteur Prestataire) : le serveur ne modifie que le profil du compte connecté
+  mettreAJourProfil(d) {
+    return this.appeler('post', '/mon-profil', versFormData({
+      nomComplet: d.nomComplet, entreprise: d.entreprise, email: d.email, telephone: d.telephone,
+      description: d.description, inclus: d.inclus, specialites: d.specialites, options: d.options,
+      photo: d.photo instanceof Blob ? d.photo : undefined,
+      retirerPhoto: d.retirerPhoto ? '1' : undefined,
+    }));
+  }
   supprimerPrestataire(id) { return this.appeler('delete', `/admin/prestataires/${id}`); }
 
   // cas d'utilisation « Confirmer sa prestation » (acteur Prestataire)
@@ -197,7 +241,12 @@ class GestionEvenementsService {
     this.evenements.forEach(e => { parStatut[e.statut] += 1; });
 
     const actifs = this.evenements.filter(e => e.statut !== 'Annulé');
+    const engages = new Set();
+    let confirmations = 0;
+    actifs.forEach(e => { e.prestataireIds.forEach(id => engages.add(id)); confirmations += e.prestatairesConfirmes.length; });
     return {
+      prestatairesEngages: engages.size,
+      prestatairesConfirmes: confirmations,
       total: this.evenements.length,
       parStatut,
       budgetPrevu: actifs.reduce((t, e) => t + e.budgetPrevu, 0),

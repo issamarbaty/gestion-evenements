@@ -18,7 +18,7 @@ const FormulaireConnexion = ({ titre, sousTitre, roleInscription, croise }) => {
     e.preventDefault();
     setEnCours(true);
     setErreur('');
-    const res = await connecter(email.trim(), password);
+    const res = await connecter(email.trim(), password, roleInscription);
     setEnCours(false);
     if (res.ok) navigate('/app', { replace: true });
     else setErreur(res.raison);

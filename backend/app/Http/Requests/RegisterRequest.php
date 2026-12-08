@@ -27,7 +27,7 @@ class RegisterRequest extends FormRequest
             'telephone' => $prestataire
                 ? ['required', 'regex:/^0\d{9}$/']
                 : ['nullable', 'regex:/^0\d{9}$/'],
-            'service' => $prestataire ? ['required', Rule::in(Prestataire::SERVICES)] : ['nullable'],
+            'service' => $prestataire ? ['required', 'string', 'max:60'] : ['nullable'],
             'tarif' => $prestataire ? ['required', 'integer', 'min:0'] : ['nullable'],
         ];
     }

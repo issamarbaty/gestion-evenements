@@ -529,3 +529,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid rgba(220, 38, 38, 0.4
 .detail-entete .selection-photo { width: 72px; height: 72px; }
 .succes { background: #E8F5EE; color: #17633F; border-radius: var(--r-carte); padding: 10px 14px; font-weight: 600; font-size: 13px; }
 .profil-page { max-width: 760px; }
+
+/* ===== « Autre » : champ texte libre ===== */
+.champ-autre { margin-top: 8px; animation: entree 0.2s ease-out; }
+/* ===== Invités d'un événement / règle « Terminé » ===== */
+.mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.mini-stats div { background: var(--s-low); border-radius: var(--r-base); padding: 10px 12px; display: flex; flex-direction: column; }
+.mini-stats strong { font-size: 20px; line-height: 26px; }
+.mini-stats span { color: var(--secondaire); font-size: 12px; }
+.info-statut { background: var(--primary-tint); color: var(--primary-active); border: 1px solid var(--primary-bord); border-radius: var(--r-base); padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
+.info-statut-ok { background: #E8F5EE; color: #17633F; border-color: #BFE3CF; }
+@media (max-width: 800px) { .mini-stats { grid-template-columns: repeat(2, 1fr); } }

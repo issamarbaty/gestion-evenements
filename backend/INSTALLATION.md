@@ -79,7 +79,8 @@ User 1—0..1 Prestataire (profil). Une salle utilisée ne peut pas être suppri
 ## 7. API REST (préfixe `/api`)
 | Méthode | Route | Rôle |
 |---|---|---|
-| POST | `/register` · `/login` | public (organisateur, prestataire) |
+| POST | `/register` | public (organisateur, prestataire) |
+| POST | `/login/organisateur` · `/login/prestataire` | public — chaque espace n'accepte QUE son rôle |
 | POST | `/admin/login` | public — n'accepte que le rôle admin |
 | GET | `/public/apercu` | public — vitrine : salles, prestataires, compteurs (aucune donnée personnelle) |
 | POST/GET | `/logout` · `/me` · `/donnees` | connecté (données filtrées selon le rôle) |
@@ -104,11 +105,11 @@ User 1—0..1 Prestataire (profil). Une salle utilisée ne peut pas être suppri
 ## 9. Tests rapides (après `php artisan serve`)
 ```bash
 # 1) un organisateur ne peut PAS appeler l'API admin  ->  403
-TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/login -H "Accept: application/json" -H "Content-Type: application/json" \
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/login/organisateur -H "Accept: application/json" -H "Content-Type: application/json" \
   -d '{"email":"organisateur@evently.test","password":"Password123!"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
 curl -i http://127.0.0.1:8000/api/admin/statistiques -H "Accept: application/json" -H "Authorization: Bearer $TOKEN"
 
 # 2) l'admin ne peut PAS se connecter via /login  ->  422 Identifiants invalides
-curl -i -X POST http://127.0.0.1:8000/api/login -H "Accept: application/json" -H "Content-Type: application/json" \
+curl -i -X POST http://127.0.0.1:8000/api/login/organisateur -H "Accept: application/json" -H "Content-Type: application/json" \
   -d '{"email":"admin@evently.ma","password":"..."}'
 ```

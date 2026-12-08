@@ -29,7 +29,9 @@ Route::get('/public/apercu', [PublicController::class, 'apercu'])->middleware('t
 
 // ---------- Public (limité en fréquence contre le brute-force) ----------
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+Route::post('/login/{role}', [AuthController::class, 'login'])
+    ->where('role', 'organisateur|prestataire')
+    ->middleware('throttle:6,1');
 Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('throttle:6,1');
 
 // ---------- Authentifié (token Sanctum) ----------

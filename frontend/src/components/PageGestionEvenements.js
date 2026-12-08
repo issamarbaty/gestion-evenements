@@ -24,7 +24,7 @@ const Parcours = ({ statut }) => {
 
 // Gestion des événements (administration) : vue globale, filtrable par organisateur
 const PageGestionEvenements = ({
-  gestion, evenements, organisateurId, onOrganisateur, onChangerStatut, onModifier, onSupprimer, onNouveau,
+  gestion, evenements, organisateurId, onOrganisateur, onChangerStatut, onModifier, onSupprimer, onNouveau, onInvites,
 }) => {
   const [filtre, setFiltre] = useState('Tous');
   const organisateurs = gestion.getOrganisateurs();
@@ -107,6 +107,7 @@ const PageGestionEvenements = ({
                 const reste = e.calculerReste();
                 const jours = e.joursRestants();
                 const actif = e.statut === 'Planifié' || e.statut === 'En cours';
+                const blocages = gestion.getBlocagesTerminaison(e);
                 return (
                   <tr key={e.id}>
                     <td>
@@ -132,6 +133,7 @@ const PageGestionEvenements = ({
                       <span className={`badge-statut ${CLASSES_STATUT[e.statut] || ''}`}>
                         <i className="point-statut" />{e.statut}
                       </span>
+                      {e.statut === 'En cours' && blocages.length > 0 && <span className="cellule-sous">Pour terminer : {blocages.join(' · ')}</span>}
                     </td>
                     <td><Parcours statut={e.statut} /></td>
                     <td>
@@ -140,8 +142,9 @@ const PageGestionEvenements = ({
                           <button className="btn btn-primary" onClick={() => onChangerStatut(e.id, 'En cours')}>Démarrer</button>
                         )}
                         {e.statut === 'En cours' && (
-                          <button className="btn btn-primary" onClick={() => onChangerStatut(e.id, 'Terminé')}>Terminer</button>
+                          <button className="btn btn-primary" disabled={blocages.length > 0} title={blocages.length > 0 ? `Impossible de terminer : ${blocages.join(' · ')}` : 'Terminer l\'événement'} onClick={() => onChangerStatut(e.id, 'Terminé')}>Terminer</button>
                         )}
+                        <button className="btn btn-warning" onClick={() => onInvites(e)}>Invités</button>
                         <button className="btn btn-warning" onClick={() => onModifier(e)}>Modifier</button>
                         {actif && (
                           <button className="btn btn-warning" onClick={() => onChangerStatut(e.id, 'Annulé')}>Annuler</button>
