@@ -3,7 +3,7 @@ import Icone from './Icones';
 
 const initiales = (nom) => nom.split(' ').map(m => m[0]).slice(0, 2).join('').toUpperCase();
 
-const Topbar = ({ nom, roleLabel, iconeRole = 'corporate_fare', onMenu, recherche, onRecherche, onAlertes, nbAlertes = 0, alertes }) => {
+const Topbar = ({ nom, photoUrl, roleLabel, iconeRole = 'corporate_fare', onMenu, recherche, onRecherche, onAlertes, nbAlertes = 0, alertes }) => {
   const [ouvert, setOuvert] = useState(false);
   const ref = useRef(null);
   useEffect(() => { const fermer = e => { if (e.key === 'Escape' || (e.type === 'pointerdown' && !ref.current?.contains(e.target))) setOuvert(false); }; document.addEventListener('pointerdown', fermer); document.addEventListener('keydown', fermer); return () => { document.removeEventListener('pointerdown', fermer); document.removeEventListener('keydown', fermer); }; }, []);
@@ -36,7 +36,7 @@ const Topbar = ({ nom, roleLabel, iconeRole = 'corporate_fare', onMenu, recherch
         </div>
       )}
       <div className="topbar-profil">
-        <span className="avatar-profil">{initiales(nom)}</span>
+        <span className="avatar-profil">{photoUrl ? <img src={photoUrl} alt="" className="avatar-image" /> : initiales(nom)}</span>
         <span className="profil-texte"><strong>{nom}</strong><small>{roleLabel}</small></span>
       </div>
     </div>

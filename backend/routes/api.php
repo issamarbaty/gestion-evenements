@@ -85,3 +85,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/assistance', [\App\Http\Controllers\AssistanceController::class, 'store'])->middleware('throttle:10,1');
     Route::patch('/admin/assistance/{id}', [\App\Http\Controllers\AssistanceController::class, 'repondre'])->whereNumber('id')->middleware(RoleMiddleware::class . ':admin');
 });
+
+Route::post('/mon-profil-organisateur', [\App\Http\Controllers\ProfilOrganisateurController::class, 'update'])->middleware(['auth:sanctum', RoleMiddleware::class . ':organisateur']);

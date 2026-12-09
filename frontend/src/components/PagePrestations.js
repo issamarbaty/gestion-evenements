@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import Photo from './Photo';
-import ImageStitch from './ImageStitch';
 import Icone from './Icones';
 import { Tuile } from './Statistiques';
 import { dateISO, formaterDate, formaterDH } from '../utils/format';
 
-const PHOTOS = ['mariageBtissam', 'africaFintech', 'salleOceanCasa'];
 const JOURS = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'];
 
 // Semaine en cours (lundi -> dimanche) avec les jours où le prestataire est engagé
@@ -91,14 +89,13 @@ const PagePrestations = ({ gestion, onChange }) => {
             </div>
           ) : (
             <div className="demandes">
-              {liste.map((e, i) => {
+              {liste.map(e => {
                 const salle = gestion.getSalleParId(e.salleId);
                 const confirme = prestataire.estConfirme(e);
                 const jours = e.joursRestants();
                 return (
                   <article className="demande" key={e.id}>
                     <div className="demande-haut">
-                      <div className="ev-photo"><ImageStitch nom={PHOTOS[i % 3]} alt="" /></div>
                       <div className="ev-infos">
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                           <span className="tag">{e.type}</span>

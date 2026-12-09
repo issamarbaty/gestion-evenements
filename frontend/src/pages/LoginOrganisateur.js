@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import Inscription from './Inscription';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import FormulaireConnexion from '../components/FormulaireConnexion';
 import ImageStitch from '../components/ImageStitch';
@@ -9,6 +10,7 @@ import Logo from '../components/Logo';
 // /login/organisateur : composition photo « salle de réception » à gauche, formulaire à droite
 const LoginOrganisateur = () => {
   const { utilisateur } = useAuth();
+  const [params] = useSearchParams();
   if (utilisateur) return <Navigate to="/app" replace />;
 
   return (
@@ -29,12 +31,12 @@ const LoginOrganisateur = () => {
       </section>
 
       <section className="auth-formulaire">
-        <FormulaireConnexion
+        {params.get("inscription") === "1" ? <Inscription key="organisateur" integre roleInitial="organisateur" /> : <FormulaireConnexion
           titre="Bienvenue dans votre espace organisateur"
           sousTitre="Gérez vos événements et donnez vie à vos projets."
           roleInscription="organisateur"
           croise={{ question: 'Vous êtes prestataire ?', action: "Accéder à l'espace prestataire", lien: '/login/prestataire' }}
-        />
+        />}
       </section>
     </div>
   );

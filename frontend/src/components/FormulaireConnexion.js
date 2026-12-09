@@ -52,7 +52,7 @@ const FormulaireConnexion = ({ titre, sousTitre, roleInscription, croise }) => {
       <button type="submit" className="btn btn-primary btn-lg btn-bloc" disabled={enCours}>
         {enCours ? 'Connexion…' : 'Se connecter'}
       </button>
-      <p className="auth-lien">Pas encore de compte ? <Link to={`/register?role=${roleInscription}`}>Créer un compte</Link></p>
+      <p className="auth-lien">Pas encore de compte ? <Link to={`/login/${roleInscription}?inscription=1`}>Créer un compte</Link></p>
       <p className="auth-croise">{croise.question} <Link to={croise.lien}>{croise.action} →</Link></p>
     </form>
   );

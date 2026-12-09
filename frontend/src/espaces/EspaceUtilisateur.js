@@ -18,6 +18,7 @@ import ModalInvites from '../components/ModalInvites';
 import Icone from '../components/Icones';
 import PageSalles from '../components/PageSalles';
 import PagePrestataires from '../components/PagePrestataires';
+import PageProfilOrganisateur from '../components/PageProfilOrganisateur';
 import PageProfil from '../components/PageProfil';
 import PagePrestations from '../components/PagePrestations';
 import { formaterDate } from '../utils/format';
@@ -28,6 +29,7 @@ const LIENS = {
     { id: 'salles', label: 'Salles', icone: 'salle' },
     { id: 'prestataires', label: 'Prestataires', icone: 'equipe' },
     { id: 'invites', label: 'Invités', icone: 'groups' },
+    { id: 'profil', label: 'Mon profil', icone: 'utilisateur' },
   ],
   prestataire: [
     { id: 'prestations', label: 'Mes prestations', icone: 'cadeau' },
@@ -120,7 +122,7 @@ const EspaceUtilisateur = () => {
       <Coque
         liens={[...liens, { id: 'assistance', label: 'Assistance', icone: 'support_agent' }]} page={page} onNavigate={setPage}
         badge={organisateur ? 'ORGA' : 'Presta'} section="Gestion opérationnelle" carte={carte}
-        nom={utilisateur.nom} roleLabel={LIBELLES[role]} iconeRole={organisateur ? 'corporate_fare' : 'handshake'}
+        nom={utilisateur.nom} photoUrl={organisateur ? utilisateur.photoUrl : undefined} roleLabel={LIBELLES[role]} iconeRole={organisateur ? 'corporate_fare' : 'handshake'}
         onDeconnexion={deconnecter}
         recherche={recherche} onRecherche={surEvenements ? setRecherche : null}
         alertes={organisateur ? calculerAlertes(gestion) : undefined}
@@ -162,7 +164,7 @@ const EspaceUtilisateur = () => {
         {page === 'prestations' && <PagePrestations gestion={gestion} onChange={rafraichir} />}
         {organisateur && page === 'invites' && <PageInvites gestion={gestion} onChange={rafraichir} />}
         {page === 'assistance' && <PageAssistance />}
-        {page === 'profil' && <PageProfil gestion={gestion} onChange={rafraichir} />}
+        {page === 'profil' && (organisateur ? <PageProfilOrganisateur /> : <PageProfil gestion={gestion} onChange={rafraichir} />)}
       </Coque>
 
       {modal && (

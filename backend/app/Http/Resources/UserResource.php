@@ -14,6 +14,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'telephone' => $this->telephone,
             'role' => $this->role,
+            'photoUrl' => $this->role === 'organisateur' && $this->photo ? asset('storage/' . $this->photo) : null,
             'nbEvenements' => $this->whenCounted('events'),
         ];
     }

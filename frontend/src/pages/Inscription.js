@@ -6,12 +6,12 @@ import { SERVICES } from '../services/GestionEvenementsService';
 import Logo from '../components/Logo';
 
 // Inscription publique : Organisateur ou Prestataire (jamais Administrateur)
-const Inscription = () => {
+const Inscription = ({ integre = false, roleInitial }) => {
   const { utilisateur, inscrire } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [v, setV] = useState({
-    role: params.get('role') === 'prestataire' ? 'prestataire' : 'organisateur', nom: '', email: '', telephone: '',
+    role: (roleInitial || params.get('role')) === 'prestataire' ? 'prestataire' : 'organisateur', nom: '', email: '', telephone: '',
     service: SERVICES[0], serviceAutre: '', tarif: '', password: '', password_confirmation: '',
   });
   const [erreurs, setErreurs] = useState({});
@@ -63,17 +63,15 @@ const Inscription = () => {
     </div>
   );
 
-  return (
-    <div className="auth-fond">
-      <form className="auth-carte auth-large" onSubmit={soumettre} noValidate>
-        <Logo />
+  const formulaire = (
+      <form className={integre ? "auth-boite inscription-integree" : "auth-carte auth-large"} onSubmit={soumettre} noValidate>
+        {!integre && <Logo />}
         <h1>Créer un compte</h1>
 
         <div className="champ">
-          <label>Je suis</label>
           <div className="filtres" role="group" aria-label="Type de compte">
-            <button type="button" className={`puce ${!prestataire ? 'puce-active' : ''}`} onClick={() => maj('role', 'organisateur')}>Organisateur</button>
-            <button type="button" className={`puce ${prestataire ? 'puce-active' : ''}`} onClick={() => maj('role', 'prestataire')}>Prestataire</button>
+            <button type="button" className={`puce ${!prestataire ? 'puce-active' : ''}`} onClick={() => integre ? navigate('/login/organisateur?inscription=1') : maj('role', 'organisateur')}>Organisateur</button>
+            <button type="button" className={`puce ${prestataire ? 'puce-active' : ''}`} onClick={() => integre ? navigate('/login/prestataire?inscription=1') : maj('role', 'prestataire')}>Prestataire</button>
           </div>
         </div>
 
@@ -111,8 +109,8 @@ const Inscription = () => {
         </button>
         <p className="auth-lien">Déjà inscrit ? <Link to={prestataire ? '/login/prestataire' : '/login/organisateur'}>Se connecter</Link></p>
       </form>
-    </div>
   );
+  return integre ? formulaire : <div className="auth-fond">{formulaire}</div>;
 };
 
 export default Inscription;
