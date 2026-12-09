@@ -22,7 +22,7 @@ export const Donut = ({ parStatut, total, libelle = 'ÉVÉNEMENTS' }) => {
         {total > 0 && Object.keys(parStatut).map(s => {
           const part = (parStatut[s] / total) * C;
           const cercle = (
-            <circle key={s} cx="70" cy="70" r={R} fill="none" stroke={COULEURS_STATUT[s]} strokeWidth="16"
+            <circle key={s} cx="70" cy="70" r={R} fill="none" stroke={COULEURS_STATUT[s]} style={{ stroke: COULEURS_STATUT[s] }} strokeWidth="16"
               strokeDasharray={`${part} ${C - part}`} strokeDashoffset={-decalage} transform="rotate(-90 70 70)" />
           );
           decalage += part;

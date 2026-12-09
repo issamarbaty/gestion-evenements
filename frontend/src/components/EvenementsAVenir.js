@@ -1,9 +1,7 @@
 import React from 'react';
-import ImageStitch from './ImageStitch';
 import Icone from './Icones';
 import { formaterDH, formaterDate } from '../utils/format';
 
-const PHOTOS = ['salleAtlasMariage', 'salleOceanCasa', 'salonAtlas'];
 const CLASSES_STATUT = { 'Planifié': 'statut-planifie', 'En cours': 'statut-encours' };
 const pct = (n, total) => (total > 0 ? Math.min(100, Math.round((n / total) * 100)) : 0);
 
@@ -25,21 +23,17 @@ const EvenementsAVenir = ({ gestion }) => {
         </div>
       ) : (
         <div className="prioritaires">
-          {prochains.map((e, i) => {
+          {prochains.map(e => {
             const jours = e.joursRestants();
             const salle = gestion.getSalleParId(e.salleId);
             const confirmes = e.prestatairesConfirmes.length;
             return (
               <article className="ev-ligne" key={e.id}>
                 <div className="ev-haut">
-                  <div className="ev-photo">
-                    <ImageStitch nom={PHOTOS[i % 3]} alt="" />
-                    <span className="jours">{jours > 0 ? `J-${jours}` : jours === 0 ? 'J' : 'Passé'}</span>
-                  </div>
                   <div className="ev-infos">
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span className={`badge-statut ${CLASSES_STATUT[e.statut]}`}><i className="point-statut" />{e.statut}</span>
-                      <small style={{ color: 'var(--secondaire)' }}>{jours > 0 ? `${jours} jours restants` : jours === 0 ? "aujourd'hui" : 'date passée'}</small>
+                      <span className="v4-jours">{jours > 0 ? `J-${jours}` : jours === 0 ? 'J' : 'Passé'}</span><small style={{ color: 'var(--secondaire)' }}>{jours > 0 ? `${jours} jours restants` : jours === 0 ? "aujourd'hui" : 'date passée'}</small>
                     </div>
                     <h3>{e.titre}</h3>
                     <div className="ev-meta">

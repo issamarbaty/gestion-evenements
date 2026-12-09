@@ -1,9 +1,10 @@
+import SelectBas from './SelectBas';
 import React, { useState } from 'react';
 import { formaterDate } from '../utils/format';
 
 const CLASSES_RSVP = {
   'Présent': 'statut-sombre',
-  'Absent': 'statut-planifie',
+  'Absent': 'statut-invite-absent',
   'En attente': 'statut-termine',
   'Non envoyée': 'statut-annule',
 };
@@ -20,7 +21,7 @@ const PageInvites = ({ gestion, onChange }) => {
 
   if (!evenement) {
     return (
-      <div className="app-container page">
+      <div className="page">
         <header className="page-header">
           <h1>Invités</h1>
           <p>Créez d'abord un événement pour gérer ses invités.</p>
@@ -52,7 +53,7 @@ const PageInvites = ({ gestion, onChange }) => {
   };
 
   return (
-    <div className="app-container page">
+    <div className="page">
       <header className="page-header">
         <h1>Invités</h1>
         <p>Envoyez les invitations et suivez les réponses.</p>
@@ -60,11 +61,11 @@ const PageInvites = ({ gestion, onChange }) => {
 
       <div className="champ champ-evenement">
         <label htmlFor="choix-evenement">Événement</label>
-        <select id="choix-evenement" value={evenement.id} onChange={(e) => { setEvenementId(Number(e.target.value)); setErreur(''); }}>
+        <SelectBas id="choix-evenement" value={evenement.id} onChange={(e) => { setEvenementId(Number(e.target.value)); setErreur(''); }}>
           {evenements.map(ev => (
             <option key={ev.id} value={ev.id}>{ev.titre} · {formaterDate(ev.date)}</option>
           ))}
-        </select>
+        </SelectBas>
       </div>
 
       <section className="stats-grille">

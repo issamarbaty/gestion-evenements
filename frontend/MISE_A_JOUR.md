@@ -1,0 +1,2 @@
+# Evently — mise à jour
+Conserver une sauvegarde du projet original. Copier le dossier frontend, puis `npm ci` et `npm start`. Si une URL API personnalisée était utilisée, conserver le fichier .env local. Le formulaire événement conserve ses quatre étapes. Assistance utilise le backend mis à jour. Les deux photos de connexion sont des extraits locaux des captures fournies; les autres images Stitch conservent leurs URL originales.

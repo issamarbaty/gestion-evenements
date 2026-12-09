@@ -58,6 +58,12 @@ export const normaliserErreur = (e) => {
     Object.keys(reponse.data.errors).forEach(k => { erreurs[k] = reponse.data.errors[k][0]; });
     return { raison: Object.values(erreurs)[0] || reponse.data.message, erreurs };
   }
+  if (reponse && reponse.status === 503) {
+    return { raison: reponse.data?.message || 'Service indisponible.', erreurs: {} };
+  }
+  if (reponse && reponse.status >= 500) {
+    return { raison: 'Erreur serveur. Vérifiez Laravel et MySQL.', erreurs: {} };
+  }
   if (reponse) {
     return { raison: (reponse.data && reponse.data.message) || `Erreur serveur (${reponse.status})`, erreurs: {} };
   }

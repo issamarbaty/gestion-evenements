@@ -1,8 +1,6 @@
 import React from 'react';
 import logoPng from '../assets/logo.png';
 
-// Logo Evently fourni (le « E » ruban rouge rubis), jamais déformé : image carrée, object-fit: contain.
-// Posé sur une tuile sombre (#171216, la couleur de fond d'origine du logo) pour rester fidèle sur fond clair comme sombre.
 export const LogoSymbole = ({ taille = 40 }) => (
   <span className="logo-tuile" style={{ width: taille, height: taille }}>
     <img src={logoPng} alt="Evently" width={taille} height={taille} />

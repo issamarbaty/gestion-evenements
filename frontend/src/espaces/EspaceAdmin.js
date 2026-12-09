@@ -1,3 +1,4 @@
+import PageAssistance from '../components/PageAssistance';
 import React, { useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -14,7 +15,6 @@ import PagePrestataires from '../components/PagePrestataires';
 import PageGestionEvenements from '../components/PageGestionEvenements';
 import AdminDashboard from './AdminDashboard';
 import PageOrganisateurs from './PageOrganisateurs';
-import Icone from '../components/Icones';
 
 const LIENS = [
   { id: 'dashboard', label: 'Dashboard', icone: 'grille' },
@@ -22,6 +22,7 @@ const LIENS = [
   { id: 'prestataires', label: 'Prestataires', icone: 'equipe' },
   { id: 'evenements', label: 'Gestion événements', icone: 'calendrier' },
   { id: 'organisateurs', label: 'Organisateurs', icone: 'utilisateur' },
+  { id: 'assistance', label: 'Assistance', icone: 'support_agent' },
 ];
 
 // Espace Administration indépendant : /admin/dashboard, /admin/salles, /admin/prestataires,
@@ -101,6 +102,7 @@ const EspaceAdmin = () => {
         recherche={recherche} onRecherche={surEvenements ? setRecherche : null}
       >
         <Routes>
+          <Route path="assistance" element={<PageAssistance admin />} />
           <Route path="dashboard" element={<AdminDashboard gestion={gestion} />} />
           <Route path="salles" element={<PageSalles gestion={gestion} onChange={rafraichir} />} />
           <Route path="prestataires" element={<PagePrestataires gestion={gestion} onChange={rafraichir} />} />

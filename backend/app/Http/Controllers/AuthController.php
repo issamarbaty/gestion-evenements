@@ -73,24 +73,11 @@ class AuthController extends Controller
 
     private function connecter(LoginRequest $request, string $espace): JsonResponse
     {
-        $user = User::where('email', $request->input('email'))->first();
-
-        // identifiants faux, ou compte admin utilisé hors de /admin/login : même message, on ne révèle rien
-        $invalide = ValidationException::withMessages(['email' => ['Identifiants invalides.']]);
-        if (!$user || !Hash::check($request->input('password'), $user->password)) {
-            throw $invalide;
+        $credentials = $request->validated();
+        $user = User::query()->where('email', $credentials['email'])->where('role', $espace)->first();
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            throw ValidationException::withMessages(['email' => ['Identifiants invalides pour cet espace.']]);
         }
-        if ($espace === 'admin' ? !$user->isAdmin() : $user->isAdmin()) {
-            throw $invalide;
-        }
-
-        // identifiants corrects mais mauvais espace : aucun token n'est délivré
-        if ($espace !== 'admin' && $user->role !== $espace) {
-            throw ValidationException::withMessages([
-                'email' => ["Ce compte est un compte {$user->role} : connectez-vous depuis l'espace {$user->role}."],
-            ]);
-        }
-
         return $this->reponseToken($user);
     }
 

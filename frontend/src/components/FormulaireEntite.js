@@ -1,5 +1,7 @@
+import SelectBas from './SelectBas';
 import React, { useRef, useState } from 'react';
 import Icone from './Icones';
+import { urlPhoto } from './Photo';
 
 const TAILLE_MAX = 2 * 1024 * 1024;
 
@@ -82,7 +84,7 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
             <div className="champ" key={c.name}>
               <label htmlFor={id}>{c.label}</label>
               <div className="photo-champ">
-                <div className="photo-apercu">{url ? <img src={url} alt="Aperçu" /> : <Icone nom="add_photo_alternate" taille={32} />}</div>
+                <div className="photo-apercu">{url ? <img src={urlPhoto(url)} alt="Aperçu" /> : <Icone nom="add_photo_alternate" taille={32} />}</div>
                 <div className="photo-actions">
                   <input id={id} type="file" accept="image/jpeg,image/png,image/webp" ref={el => { refs.current[c.name] = el; }} onChange={(e) => choisirPhoto(c.name, e.target.files && e.target.files[0])} />
                   <button type="button" className="btn btn-warning" onClick={() => refs.current[c.name] && refs.current[c.name].click()}>
@@ -101,9 +103,9 @@ const FormulaireEntite = ({ champs, valeursInitiales, texteBouton, onSubmit, onC
             <label htmlFor={id}>{c.label}</label>
             {c.options ? (
               <>
-                <select id={id} value={valeurs[c.name]} onChange={(e) => changer(c.name, e.target.value)}>
+                <SelectBas id={id} value={valeurs[c.name]} onChange={(e) => changer(c.name, e.target.value)}>
                   {c.options.map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
+                </SelectBas>
                 {estAutre(c) && valeurs[c.name] === 'Autre' && (
                   <input
                     id={`${id}Autre`} type="text" className="champ-autre" autoFocus

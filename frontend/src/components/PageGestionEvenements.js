@@ -26,10 +26,12 @@ const Parcours = ({ statut }) => {
 const PageGestionEvenements = ({
   gestion, evenements, organisateurId, onOrganisateur, onChangerStatut, onModifier, onSupprimer, onNouveau, onInvites,
 }) => {
+  const [nomRecherche, setNomRecherche] = useState('');
   const [filtre, setFiltre] = useState('Tous');
   const organisateurs = gestion.getOrganisateurs();
 
-  const base = evenements.filter(e => !organisateurId || String(e.organisateurId) === String(organisateurId));
+  const normaliser = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const base = evenements.filter(e => (!organisateurId || String(e.organisateurId) === String(organisateurId)) && normaliser(e.organisateurNom || organisateurs.find(o => String(o.id) === String(e.organisateurId))?.nom).includes(normaliser(nomRecherche.trim())));
   const liste = base.filter(e => filtre === 'Tous' || e.statut === filtre);
   const compte = (statut) => base.filter(e => e.statut === statut).length;
   const choisi = organisateurs.find(o => String(o.id) === String(organisateurId));
@@ -50,10 +52,7 @@ const PageGestionEvenements = ({
 
       <div className="champ champ-evenement">
         <label htmlFor="filtre-organisateur">Organisateur</label>
-        <select id="filtre-organisateur" value={organisateurId || ''} onChange={(e) => onOrganisateur(e.target.value)}>
-          <option value="">Tous les organisateurs</option>
-          {organisateurs.map(o => <option key={o.id} value={o.id}>{o.nom} ({o.nbEvenements})</option>)}
-        </select>
+        <input id="filtre-organisateur" type="search" placeholder="Rechercher un organisateur..." value={organisateurId ? (choisi?.nom || '') : nomRecherche} onChange={e => { setNomRecherche(e.target.value); if (organisateurId) onOrganisateur(''); }} />
       </div>
 
       <section className="statuts-grille" role="group" aria-label="Filtrer par statut">

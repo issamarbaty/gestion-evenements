@@ -15,5 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') && in_array((int) ($e->errorInfo[1] ?? 0), [2002, 2003, 1045, 1049], true)) {
+                return response()->json(['message' => 'Connexion MySQL impossible (code '.($e->errorInfo[1] ?? 'inconnu').'). Consultez storage/logs/laravel.log.'], 503);
+            }
+        });
     })->create();

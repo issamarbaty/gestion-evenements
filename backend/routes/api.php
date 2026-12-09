@@ -79,3 +79,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/organisateurs/{organisateur}', [OrganisateurController::class, 'destroy']);
     });
 });
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/assistance', [\App\Http\Controllers\AssistanceController::class, 'index']);
+    Route::post('/assistance', [\App\Http\Controllers\AssistanceController::class, 'store'])->middleware('throttle:10,1');
+    Route::patch('/admin/assistance/{id}', [\App\Http\Controllers\AssistanceController::class, 'repondre'])->whereNumber('id')->middleware(RoleMiddleware::class . ':admin');
+});

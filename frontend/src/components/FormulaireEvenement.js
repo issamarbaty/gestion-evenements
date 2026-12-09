@@ -1,3 +1,5 @@
+import CalendrierBas from './CalendrierBas';
+import SelectBas from './SelectBas';
 import React, { useState } from 'react';
 import { TYPES, STATUTS } from '../services/GestionEvenementsService';
 import Icone from './Icones';
@@ -80,6 +82,7 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
 
   const validerEtape = (n) => {
     const toutes = gestion.validerEvenement(donnees(), ignoreId);
+    if (v.date && v.date < new Date().toLocaleDateString("sv-SE", { timeZone: "Africa/Casablanca" }) && v.date !== evenement?.date) toutes.date = "Choisissez une date à venir.";
     if (organisateurs && !v.organisateurId) toutes.organisateurId = 'Choisissez un organisateur';
     const locales = {};
     CHAMPS_ETAPE[n].forEach(k => { if (toutes[k]) locales[k] = toutes[k]; });
@@ -98,6 +101,7 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
 
   const soumettre = async () => {
     const toutes = gestion.validerEvenement(donnees(), ignoreId);
+    if (v.date && v.date < new Date().toLocaleDateString("sv-SE", { timeZone: "Africa/Casablanca" }) && v.date !== evenement?.date) toutes.date = "Choisissez une date à venir.";
     if (organisateurs && !v.organisateurId) toutes.organisateurId = 'Choisissez un organisateur';
     if (aller(toutes)) return;
 
@@ -153,10 +157,10 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
           {organisateurs && (
             <div className="champ">
               <label htmlFor="organisateurId">Organisateur</label>
-              <select id="organisateurId" value={v.organisateurId} onChange={(e) => maj('organisateurId', e.target.value)}>
+              <SelectBas id="organisateurId" value={v.organisateurId} onChange={(e) => maj('organisateurId', e.target.value)}>
                 <option value="">Choisir un organisateur...</option>
                 {organisateurs.map(o => <option key={o.id} value={o.id}>{o.nom} · {o.email}</option>)}
-              </select>
+              </SelectBas>
               {erreurs.organisateurId && <span className="erreur">{erreurs.organisateurId}</span>}
             </div>
           )}
@@ -170,13 +174,13 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
           <div className="form-ligne">
             <div className="champ">
               <label htmlFor="type">Type d'événement</label>
-              <select id="type" value={v.type} onChange={(e) => maj('type', e.target.value)}>
+              <SelectBas id="type" value={v.type} onChange={(e) => maj('type', e.target.value)}>
                 {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </SelectBas>
             </div>
             <div className="champ">
               <label htmlFor="date">Date</label>
-              <input id="date" type="date" value={v.date} onChange={(e) => maj('date', e.target.value)} />
+              <CalendrierBas id="date" min={new Date().toLocaleDateString("sv-SE", { timeZone: "Africa/Casablanca" })} value={v.date} onChange={(e) => maj('date', e.target.value)} />
               {erreurs.date && <span className="erreur">{erreurs.date}</span>}
             </div>
           </div>
@@ -226,14 +230,14 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
                 {sallesAbordables.length === 0 && (
                   <div className="message-budget">Budget insuffisant : aucune salle disponible n'est dans votre budget de {formaterDH(budget)}.</div>
                 )}
-                <select id="salleId" className="selecteur" value={v.salleId} onChange={(e) => maj('salleId', e.target.value ? Number(e.target.value) : '')}>
+                <SelectBas id="salleId" className="selecteur" value={v.salleId} onChange={(e) => maj('salleId', e.target.value ? Number(e.target.value) : '')}>
                   <option value="">Sélectionner une salle…</option>
                   {sallesOk.map(s => (
                     <option key={s.id} value={s.id} disabled={s.tarif > budget}>
                       {s.nom} · {s.capacite} places{s.tarif > budget ? ' · hors budget' : ''}
                     </option>
                   ))}
-                </select>
+                </SelectBas>
               </>
             )}
             {salleChoisie && (
@@ -258,14 +262,14 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
           <div className="champ">
             <label htmlFor="prestataire">Prestataires <span className="aide">(optionnel)</span></label>
             {disponibles.length > 0 ? (
-              <select id="prestataire" className="selecteur" value="" onChange={(e) => ajouterPrestataire(Number(e.target.value))}>
+              <SelectBas id="prestataire" className="selecteur" value="" onChange={(e) => ajouterPrestataire(Number(e.target.value))}>
                 <option value="">Ajouter un prestataire…</option>
                 {disponibles.map(p => (
                   <option key={p.id} value={p.id} disabled={p.tarif > restant}>
                     {p.nom} · {p.service}{p.tarif > restant ? ' · hors budget' : ''}
                   </option>
                 ))}
-              </select>
+              </SelectBas>
             ) : (
               tousPrestataires.length === 0 && <span className="aide">Aucun prestataire disponible.</span>
             )}
@@ -310,13 +314,13 @@ const FormulaireEvenement = ({ gestion, evenement, organisateurs, onSave, onClos
           {evenement && (
             <div className="champ">
               <label htmlFor="statut">Statut</label>
-              <select id="statut" value={v.statut} onChange={(e) => maj('statut', e.target.value)}>
+              <SelectBas id="statut" value={v.statut} onChange={(e) => maj('statut', e.target.value)}>
                 {STATUTS.map(s => {
                   // « Terminé » n'est proposé que si tous les prestataires ont confirmé et qu'un invité est présent
                   const bloque = s === 'Terminé' && evenement.statut !== 'Terminé' && gestion.getBlocagesTerminaison(evenement).length > 0;
                   return <option key={s} value={s} disabled={bloque}>{s}{bloque ? ' (conditions non remplies)' : ''}</option>;
                 })}
-              </select>
+              </SelectBas>
               {erreurs.salleId && <span className="erreur">{erreurs.salleId}</span>}
             </div>
           )}

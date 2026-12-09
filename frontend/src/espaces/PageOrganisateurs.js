@@ -1,3 +1,4 @@
+import { exporterEvenements } from '../utils/exportEvenements';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
@@ -72,6 +73,7 @@ const PageOrganisateurs = ({ gestion, onChange }) => {
                   <td>
                     <div className="cellule-actions">
                       <button className="btn btn-primary" onClick={() => navigate(`/admin/evenements?organisateur=${o.id}`)}>Ses événements</button>
+                      <button className="btn btn-ghost" onClick={() => exporterEvenements(gestion, o.nom, gestion.getTousEvenements().filter(e => String(e.organisateurId) === String(o.id)))}>Export PDF</button>
                       <button className="btn btn-warning" onClick={() => setModal({ organisateur: o })}>Modifier</button>
                       <button className="btn btn-danger" onClick={() => supprimer(o)}>Supprimer</button>
                     </div>

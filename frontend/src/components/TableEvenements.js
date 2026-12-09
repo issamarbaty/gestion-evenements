@@ -4,7 +4,6 @@ import { STATUTS } from '../services/GestionEvenementsService';
 import { formaterDH, formaterDate } from '../utils/format';
 
 const CLASSES_STATUT = { 'Planifié': 'statut-planifie', 'En cours': 'statut-encours', 'Terminé': 'statut-termine', 'Annulé': 'statut-annule' };
-const initiales = (t) => t.split(' ').filter(m => m.length > 1 || /[A-Za-z]/.test(m)).map(m => m[0]).slice(0, 2).join('').toUpperCase();
 const reference = (e) => `EV-${e.date.slice(0, 4)}-${String(e.id).padStart(3, '0')}`;
 
 // Tableau « Tous les événements » : filtres par statut + actions (démarrer, terminer, modifier, annuler, supprimer)
@@ -51,7 +50,7 @@ const TableEvenements = ({ gestion, evenements, filtre, onFiltre, total, onSuppr
                     <tr key={e.id}>
                       <td>
                         <div className="cellule-evenement">
-                          <span className="avatar-initiales">{initiales(e.titre)}</span>
+                          
                           <span><span className="cellule-nom">{e.titre}</span><span className="cellule-sous">Réf. {reference(e)} · {e.type}</span></span>
                         </div>
                       </td>

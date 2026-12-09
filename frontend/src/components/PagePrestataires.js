@@ -58,8 +58,7 @@ const PagePrestataires = ({ gestion, onChange, lectureSeule = false }) => {
     <div className="page">
       <header className="page-header">
         <h1>Prestataires</h1>
-        <p>Traiteurs, DJ, décorateurs : découvrez précisément ce que propose chaque prestataire.</p>
-        {lectureSeule && <p className="note-lecture">Consultation uniquement : la gestion est réservée à l'administration.</p>}
+        <p>Consultez les prestataires disponibles et leurs réservations.</p>
       </header>
 
       <div className="section-header" style={{ marginTop: 0 }}>

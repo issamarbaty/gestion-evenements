@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { apiAdmin, apiUtilisateur, effacerToken, ecrireToken, lireToken, memoriserRole, normaliserErreur } from '../services/api';
+import { apiAdmin, apiPublic, apiUtilisateur, effacerToken, ecrireToken, lireToken, memoriserRole, normaliserErreur } from '../services/api';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -46,11 +46,11 @@ export const AuthProvider = ({ children }) => {
 
   // role = espace de connexion visité ('organisateur' | 'prestataire') : le serveur refuse un compte d'un autre rôle
   const connecter = (email, password, role) =>
-    demander(apiUtilisateur, 'utilisateur', `/login/${role}`, { email, password }, setUtilisateur);
+    demander(apiPublic, 'utilisateur', `/login/${role}`, { email, password }, setUtilisateur);
   const inscrire = (donnees) =>
-    demander(apiUtilisateur, 'utilisateur', '/register', donnees, setUtilisateur);
+    demander(apiPublic, 'utilisateur', '/register', donnees, setUtilisateur);
   const connecterAdmin = (email, password) =>
-    demander(apiAdmin, 'admin', '/admin/login', { email, password }, setAdmin);
+    demander(apiPublic, 'admin', '/admin/login', { email, password }, setAdmin);
 
   const deconnecter = async () => {
     try { await apiUtilisateur.post('/logout'); } catch (e) { /* token déjà invalide */ }

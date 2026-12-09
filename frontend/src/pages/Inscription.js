@@ -1,3 +1,4 @@
+import SelectBas from '../components/SelectBas';
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -84,9 +85,9 @@ const Inscription = () => {
           <div className="form-ligne">
             <div className="champ">
               <label htmlFor="service">Service</label>
-              <select id="service" value={v.service} onChange={(e) => maj('service', e.target.value)}>
+              <SelectBas id="service" value={v.service} onChange={(e) => maj('service', e.target.value)}>
                 {SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </SelectBas>
               {v.service === 'Autre' && (
                 <>
                   <input id="serviceAutre" type="text" placeholder="Précisez votre service" aria-label="Précisez votre service" value={v.serviceAutre} onChange={(e) => maj('serviceAutre', e.target.value)} />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Modal from './Modal';
 
-const CLASSES_RSVP = { 'Présent': 'statut-sombre', 'Absent': 'statut-planifie', 'En attente': 'statut-termine', 'Non envoyée': 'statut-annule' };
+const CLASSES_RSVP = { 'Présent': 'statut-sombre', 'Absent': 'statut-invite-absent', 'En attente': 'statut-termine', 'Non envoyée': 'statut-annule' };
 
 // Gestion des invités d'UN événement (envoi des invitations, enregistrement des réponses).
 // La présence confirmée d'au moins un invité est l'une des conditions pour passer l'événement à « Terminé ».

@@ -84,7 +84,7 @@ const AdminDashboard = ({ gestion }) => {
         <Tuile label="Prestataires" icone="verified_user" valeur={plateforme ? plateforme.prestataires : gestion.getPrestataires().length} sous={`${avecCompte} avec compte de connexion`} />
       </section>
 
-      <div className="dashboard">
+      <div className="dashboard admin-dashboard-v7">
         <div className="colonne-principale">
           <section className="carte">
             <div className="widget-titre">
@@ -100,7 +100,7 @@ const AdminDashboard = ({ gestion }) => {
               <div className="aucun-evenement"><Icone nom="group_off" /><p>Aucun organisateur inscrit</p></div>
             ) : (
               <div className="tableau-conteneur" style={{ boxShadow: 'none' }}>
-                <table className="tableau">
+                <table className="tableau admin-organisateurs-table">
                   <thead><tr><th>Organisateur</th><th>Événements</th><th>En cours</th><th>Budget engagé</th><th></th></tr></thead>
                   <tbody>
                     {parOrganisateur.map(o => (

@@ -1,0 +1,9 @@
+Conserver le .env de votre installation et les fichiers storage/app/public.
+Dans .env : CACHE_STORE=file et SESSION_DRIVER=file. Garder APP_KEY et les identifiants MySQL existants.
+Dans XAMPP, vérifier le port MySQL affiché et le reporter dans DB_PORT (3306 ou autre port réellement utilisé).
+composer install
+php artisan config:clear
+php artisan evently:check-db
+Si connexion réussie : php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
+Ne pas utiliser migrate:fresh ni db:seed sur la base existante.

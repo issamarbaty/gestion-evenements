@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Photo from './Photo';
 import ImageStitch from './ImageStitch';
 import Icone from './Icones';
 import { Tuile } from './Statistiques';
@@ -49,7 +50,7 @@ const PagePrestations = ({ gestion, onChange }) => {
     <div className="page">
       <div className="bandeau">
         <div className="entreprise">
-          <div className="entreprise-logo"><ImageStitch nom="palaisTraiteur" alt="" /></div>
+          <div className="entreprise-logo">{prestataire.photoUrl ? <Photo url={prestataire.photoUrl} alt={prestataire.nom} /> : <span className="entreprise-initiale">{prestataire.nom?.charAt(0).toUpperCase()}</span>}</div>
           <div>
             <h2>{prestataire.nom}</h2>
             <div className="entreprise-badges">

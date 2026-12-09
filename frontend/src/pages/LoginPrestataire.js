@@ -23,12 +23,10 @@ const LoginPrestataire = () => {
       </section>
 
       <section className="auth-visuel">
+        <ImageStitch nom="buffetMarocain" className="fond" alt="" />
+        <div className="auth-voile" />
         <Link to="/"><Logo theme="sombre" /></Link>
-        <div className="auth-collage">
-          <ImageStitch nom="menuRoyal" alt="" />
-          <ImageStitch nom="buffetMarocain" alt="" />
-          <ImageStitch nom="cocktailVip" alt="" />
-        </div>
+
         <div>
           <h2>Faites rayonner votre savoir-faire auprès des organisateurs.</h2>
           <div className="auth-chips">

@@ -31,9 +31,13 @@ class EventRequest extends FormRequest
         return [
             'titre' => ['required', 'string', 'max:150'],
             'type' => ['required', 'string', 'max:60'],
-            'date' => $creation
-                ? ['required', 'date_format:Y-m-d', 'after_or_equal:today']
-                : ['required', 'date_format:Y-m-d'],
+            'date' => ['required', 'date_format:Y-m-d', function ($attribute, $value, $fail) {
+                $event = $this->route('event');
+                $ancienne = $event instanceof Event ? substr((string) $event->date, 0, 10) : null;
+                if ($value !== $ancienne && $value < now('Africa/Casablanca')->toDateString()) {
+                    $fail('La date ne peut pas être passée.');
+                }
+            }],
             'nbInvites' => ['required', 'integer', 'min:1'],
             'budgetPrevu' => ['required', 'integer', 'min:1'],
             'salleId' => ['required', 'integer', 'exists:salles,id'],

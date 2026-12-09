@@ -1,3 +1,6 @@
+import PageInvites from '../components/PageInvites';
+import { exporterEvenements } from '../utils/exportEvenements';
+import PageAssistance from '../components/PageAssistance';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiUtilisateur } from '../services/api';
@@ -8,7 +11,7 @@ import Logo from '../components/Logo';
 import Statistiques from '../components/Statistiques';
 import EvenementsAVenir from '../components/EvenementsAVenir';
 import TableEvenements from '../components/TableEvenements';
-import WidgetsLateraux, { calculerAlertes } from '../components/WidgetsLateraux';
+import { calculerAlertes, Donut } from '../components/WidgetsLateraux';
 import FormulaireEvenement from '../components/FormulaireEvenement';
 import Modal from '../components/Modal';
 import ModalInvites from '../components/ModalInvites';
@@ -24,6 +27,7 @@ const LIENS = {
     { id: 'evenements', label: 'Événements', icone: 'grille' },
     { id: 'salles', label: 'Salles', icone: 'salle' },
     { id: 'prestataires', label: 'Prestataires', icone: 'equipe' },
+    { id: 'invites', label: 'Invités', icone: 'groups' },
   ],
   prestataire: [
     { id: 'prestations', label: 'Mes prestations', icone: 'cadeau' },
@@ -114,12 +118,13 @@ const EspaceUtilisateur = () => {
   return (
     <>
       <Coque
-        liens={liens} page={page} onNavigate={setPage}
-        badge={organisateur ? 'Pro' : 'Presta'} section="Gestion opérationnelle" carte={carte}
+        liens={[...liens, { id: 'assistance', label: 'Assistance', icone: 'support_agent' }]} page={page} onNavigate={setPage}
+        badge={organisateur ? 'ORGA' : 'Presta'} section="Gestion opérationnelle" carte={carte}
         nom={utilisateur.nom} roleLabel={LIBELLES[role]} iconeRole={organisateur ? 'corporate_fare' : 'handshake'}
         onDeconnexion={deconnecter}
         recherche={recherche} onRecherche={surEvenements ? setRecherche : null}
-        onAlertes={() => { if (!organisateur) defiler('demandes'); else if (page === 'evenements') defiler('alertes'); else setPage('evenements'); }}
+        alertes={organisateur ? calculerAlertes(gestion) : undefined}
+        onAlertes={() => { if (!organisateur) { setPage('prestations'); defiler('demandes'); } }}
         nbAlertes={nbAlertes}
       >
         {surEvenements && (
@@ -130,12 +135,12 @@ const EspaceUtilisateur = () => {
                 <h1 className="titre-page">Événements</h1>
                 <p className="sous-titre">Gérez vos événements, suivez les budgets engagés, choisissez salles et prestataires.</p>
               </div>
-              <button className="btn btn-primary btn-lg" onClick={() => setModal({ evenement: null })}><Icone nom="add_circle" taille={20} />Nouvel événement</button>
+              <div className="v4-actions"><button className="btn btn-ghost" onClick={() => exporterEvenements(gestion, utilisateur.nom, gestion.getTousEvenements())}>Exporter en PDF</button><button className="btn btn-primary btn-lg" onClick={() => setModal({ evenement: null })}><Icone nom="add_circle" taille={20} />Nouvel événement</button></div>
             </div>
 
             <Statistiques stats={gestion.getStatistiques()} />
 
-            <div className="dashboard">
+            <div className="dashboard v4-dashboard">
               <div className="colonne-principale">
                 <EvenementsAVenir gestion={gestion} />
                 <TableEvenements
@@ -146,7 +151,7 @@ const EspaceUtilisateur = () => {
                   onInvites={(e) => setInvitesId(e.id)}
                 />
               </div>
-              <aside className="colonne-laterale"><WidgetsLateraux gestion={gestion} /></aside>
+              <section className="widget v4-repartition"><h3>Répartition statuts</h3><Donut parStatut={gestion.getStatistiques().parStatut} total={gestion.getStatistiques().total} /></section>
             </div>
           </div>
         )}
@@ -155,6 +160,8 @@ const EspaceUtilisateur = () => {
         {page === 'salles' && <PageSalles gestion={gestion} onChange={rafraichir} lectureSeule />}
         {page === 'prestataires' && <PagePrestataires gestion={gestion} onChange={rafraichir} lectureSeule />}
         {page === 'prestations' && <PagePrestations gestion={gestion} onChange={rafraichir} />}
+        {organisateur && page === 'invites' && <PageInvites gestion={gestion} onChange={rafraichir} />}
+        {page === 'assistance' && <PageAssistance />}
         {page === 'profil' && <PageProfil gestion={gestion} onChange={rafraichir} />}
       </Coque>
 
